@@ -1,22 +1,24 @@
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 
-const link = ({ isActive }) =>
-  `px-3 py-2 rounded-lg text-sm font-medium transition ${isActive ? "bg-slate-900/5 text-slate-900" : "text-slate-500 hover:text-slate-900"}`;
+const link = ({ isActive }) => `nav-link ${isActive ? "active" : ""}`;
 
 export default function Navbar() {
+  const loc = useLocation();
+  const type = loc.pathname === "/browse" ? new URLSearchParams(loc.search).get("type") : null;
+  const typeLink = (t) => () => `nav-link ${type === t ? "active" : ""}`;
   const { user, logout, unread } = useAuth();
   const nav = useNavigate();
   return (
     <header className="site-header">
       <div className="max-w-6xl mx-auto px-4 h-16 flex items-center gap-2">
         <Link to="/" className="flex items-center gap-2 mr-4">
-          <span className="logo-mark font-display">F</span>
-          <span className="font-semibold text-lg tracking-tight">FindIt</span>
+          <span className="logo-mark">F</span>
+          <span className="font-display font-extrabold text-lg tracking-tight">FindIt</span>
         </Link>
         <nav className="hidden md:flex items-center gap-1">
-          <NavLink to="/browse?type=lost" className={link}>Lost</NavLink>
-          <NavLink to="/browse?type=found" className={link}>Found</NavLink>
+          <NavLink to="/browse?type=lost" className={typeLink("lost")}>Lost</NavLink>
+          <NavLink to="/browse?type=found" className={typeLink("found")}>Found</NavLink>
           {user && <NavLink to="/my" className={link}>My posts</NavLink>}
           {user && <NavLink to="/matches" className={link}>Matches</NavLink>}
           {user?.is_admin && <NavLink to="/admin" className={link}>Admin</NavLink>}
@@ -57,8 +59,8 @@ export default function Navbar() {
         </div>
       </div>
       <nav className="md:hidden flex items-center gap-1 px-4 pb-2 overflow-x-auto">
-        <NavLink to="/browse?type=lost" className={link}>Lost</NavLink>
-        <NavLink to="/browse?type=found" className={link}>Found</NavLink>
+        <NavLink to="/browse?type=lost" className={typeLink("lost")}>Lost</NavLink>
+        <NavLink to="/browse?type=found" className={typeLink("found")}>Found</NavLink>
         {user && <NavLink to="/my" className={link}>My posts</NavLink>}
         {user && <NavLink to="/matches" className={link}>Matches</NavLink>}
         {user?.is_admin && <NavLink to="/admin" className={link}>Admin</NavLink>}
