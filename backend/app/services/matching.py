@@ -34,6 +34,7 @@ from sqlalchemy.orm import Session
 from .. import config, models
 from .embedder import get_embedder
 from .notify import notify
+from .storage import embed_item
 
 log = logging.getLogger("findit.matching")
 _word_re = re.compile(r"[a-z0-9]+")
@@ -168,10 +169,18 @@ def candidates_for(db: Session, item: models.Item) -> list[models.Item]:
 
 
 # --- main entry point -------------------------------------------------------
+def _ensure_current(item: models.Item) -> None:
+    """Re-embed an item whose vectors came from an older embedder version."""
+    if item.embedder != get_embedder().version:
+        embed_item(item)
+
+
 def run_matching(db: Session, item: models.Item, notify_users: bool = True) -> list[models.Match]:
     """(Re)compute matches for one item, upsert into DB, return top-K sorted."""
+    _ensure_current(item)
     results = []
     for other in candidates_for(db, item):
+        _ensure_current(other)
         s = score_pair(item, other) if item.type == "lost" else score_pair(other, item)
         if s["score"] < config.MIN_MATCH_SCORE:
             continue
