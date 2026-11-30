@@ -51,12 +51,14 @@ def list_items(
     else:
         query = query.filter(models.Item.status != "removed")
     if q:
-        like = f"%{q.lower()}%"
-        query = query.filter(or_(
-            models.Item.title.ilike(like), models.Item.description.ilike(like),
-            models.Item.brand.ilike(like), models.Item.colour.ilike(like),
-            models.Item.campus_location.ilike(like), models.Item.location_text.ilike(like),
-        ))
+        # Escape LIKE wildcards so a search for "%" or "_" is literal.
+        esc = q.lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        like = f"%{esc}%"
+        query = query.filter(or_(*(
+            col.ilike(like, escape="\\") for col in (
+                models.Item.title, models.Item.description, models.Item.brand, models.Item.colour,
+                models.Item.campus_location, models.Item.location_text)
+        )))
     total = query.count()
     rows = query.order_by(models.Item.created_at.desc()).offset((page - 1) * page_size).limit(page_size).all()
     return schemas.ItemList(items=[item_out(db, r) for r in rows], total=total, page=page, page_size=page_size)
@@ -154,7 +156,7 @@ def update_item(
 @router.delete("/{item_id}", status_code=204)
 def delete_item(item_id: int, db: Session = Depends(get_db), user: models.User = Depends(auth.get_current_user)):
     item = db.get(models.Item, item_id)
-    if not item:
+    if not item or item.status == "removed":
         raise HTTPException(404, "Item not found")
     if item.owner_id != user.id and not user.is_admin:
         raise HTTPException(403, "Not your post")
@@ -183,7 +185,9 @@ def item_matches(item_id: int, db: Session = Depends(get_db),
     if not item or item.status == "removed":
         raise HTTPException(404, "Item not found")
     col = models.Match.lost_item_id if item.type == "lost" else models.Match.found_item_id
-    rows = db.query(models.Match).filter(col == item.id).order_by(models.Match.score.desc()).limit(config.TOP_K_MATCHES).all()
+    other = models.Match.found_item if item.type == "lost" else models.Match.lost_item
+    rows = (db.query(models.Match).filter(col == item.id, other.has(models.Item.status != "removed"))
+            .order_by(models.Match.score.desc()).limit(config.TOP_K_MATCHES).all())
     return [match_out(db, m, viewer, for_item_id=item.id) for m in rows]
 
 
@@ -193,6 +197,8 @@ def rerun_matches(item_id: int, db: Session = Depends(get_db), user: models.User
     item = db.get(models.Item, item_id)
     if not item or item.status == "removed":
         raise HTTPException(404, "Item not found")
+    if item.owner_id != user.id and not user.is_admin:
+        raise HTTPException(403, "Not your post")
     if item.text_embedding is None:
         embed_item(item)
         db.commit()

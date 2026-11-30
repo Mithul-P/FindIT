@@ -116,7 +116,7 @@ export default function PostItem() {
 
       <Card title={form.type === "lost" ? "When & where did you lose it?" : "When & where did you find it?"}>
         <div className="grid sm:grid-cols-2 gap-4">
-          <Field label="Date"><input type="date" className="input" value={form.event_date || ""} onChange={f("event_date")} /></Field>
+          <Field label="Date"><input type="date" className="input" max={new Date().toISOString().slice(0, 10)} value={form.event_date || ""} onChange={f("event_date")} /></Field>
           <Field label="Place on campus">
             <input className="input" list="places" placeholder="e.g. Central Library" value={form.campus_location} onChange={f("campus_location")} />
             <datalist id="places">{CAMPUS_PLACES.map((p) => <option key={p} value={p} />)}</datalist>

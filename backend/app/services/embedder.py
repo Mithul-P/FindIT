@@ -56,21 +56,30 @@ def _unit(v: np.ndarray) -> np.ndarray:
 # ---------------------------------------------------------------------------
 class SimpleEmbedder:
     name = "simple"
+    # Bump when embed_image/embed_text change, so stored vectors get recomputed.
+    version = "simple-v2"
     device = "cpu"
     cross_modal = False
-    calib = {"img_img": (0.55, 0.98), "img_txt": (0.0, 1.0), "txt_txt": (0.05, 0.75)}
+    calib = {"img_img": (0.35, 0.95), "img_txt": (0.0, 1.0), "txt_txt": (0.05, 0.75)}
 
     _token_re = re.compile(r"[a-z0-9]+")
+    _size = 128
+    _yy, _xx = np.mgrid[0:_size, 0:_size]
+    # Centre-weighted: the item is usually in the middle of the photo, the
+    # background (table, floor, hand) around it.
+    _weight = np.exp(-(((_xx - 63.5) / 64) ** 2 + ((_yy - 63.5) / 64) ** 2) / (2 * 0.35 ** 2)).ravel()
 
     def embed_image(self, img: Image.Image) -> np.ndarray:
-        hsv = np.asarray(img.convert("RGB").resize((128, 128)).convert("HSV"), dtype=np.float32)
-        h, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
-        # 8 x 8 x 8 = 512 joint histogram
-        hist, _ = np.histogramdd(
-            np.stack([h.ravel(), s.ravel(), v.ravel()], axis=1),
-            bins=(8, 8, 8), range=((0, 256), (0, 256), (0, 256)),
-        )
-        hist = np.sqrt(hist.ravel())  # Hellinger trick: less dominated by big flat areas
+        hsv = np.asarray(img.convert("RGB").resize((self._size, self._size)).convert("HSV"), dtype=np.float32)
+        h, s, v = (hsv[..., i].ravel() for i in range(3))
+        w = self._weight
+        # Coloured pixels: hue x saturation only. Leaving brightness out makes
+        # the same item match under different lighting.
+        chroma = (s >= 50) & (v >= 40)
+        hc, _, _ = np.histogram2d(h[chroma], s[chroma], bins=(18, 3), range=((0, 256), (50, 256)), weights=w[chroma])
+        # Black / grey / white pixels have no reliable hue: bin them by brightness.
+        gc, _ = np.histogram(v[~chroma], bins=4, range=(0, 256), weights=w[~chroma])
+        hist = np.sqrt(np.concatenate([hc.ravel(), gc]))  # Hellinger: less dominated by big flat areas
         return _unit(hist)
 
     def embed_text(self, text: str) -> np.ndarray:
@@ -87,6 +96,7 @@ class SimpleEmbedder:
 # ---------------------------------------------------------------------------
 class ClipEmbedder:
     name = "clip"
+    version = "clip"
     cross_modal = True
     # Typical cosine ranges for CLIP ViT-B/32; mapped linearly onto 0..1.
     calib = {"img_img": (0.50, 0.95), "img_txt": (0.16, 0.34), "txt_txt": (0.60, 0.98)}

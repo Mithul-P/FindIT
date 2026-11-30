@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from .. import auth, models, schemas
@@ -22,10 +22,11 @@ def unread_count(db: Session = Depends(get_db), user: models.User = Depends(auth
 @router.post("/{notification_id}/read", response_model=schemas.NotificationOut)
 def mark_read(notification_id: int, db: Session = Depends(get_db), user: models.User = Depends(auth.get_current_user)):
     n = db.query(models.Notification).filter_by(id=notification_id, user_id=user.id).first()
-    if n:
-        n.read = True
-        db.commit()
-        db.refresh(n)
+    if not n:
+        raise HTTPException(404, "Notification not found")
+    n.read = True
+    db.commit()
+    db.refresh(n)
     return n
 
 

@@ -10,7 +10,9 @@ def item_out(db: Session, item: models.Item, with_matches: bool = True) -> schem
     match_count, best = 0, None
     if with_matches:
         col = models.Match.lost_item_id if item.type == "lost" else models.Match.found_item_id
-        row = db.query(func.count(models.Match.id), func.max(models.Match.score)).filter(col == item.id).one()
+        other = models.Match.found_item if item.type == "lost" else models.Match.lost_item
+        row = (db.query(func.count(models.Match.id), func.max(models.Match.score))
+               .filter(col == item.id, other.has(models.Item.status != "removed")).one())
         match_count, best = int(row[0] or 0), (float(row[1]) if row[1] is not None else None)
     return schemas.ItemOut(
         id=item.id, type=item.type, status=item.status, title=item.title, category=item.category,
