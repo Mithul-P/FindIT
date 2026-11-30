@@ -2,17 +2,17 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 
 const link = ({ isActive }) =>
-  `px-3 py-2 rounded-lg text-sm font-medium transition ${isActive ? "bg-brand-100 text-brand-700" : "text-slate-600 hover:bg-slate-100"}`;
+  `px-3 py-2 rounded-lg text-sm font-medium transition ${isActive ? "bg-slate-900/5 text-slate-900" : "text-slate-500 hover:text-slate-900"}`;
 
 export default function Navbar() {
   const { user, logout, unread } = useAuth();
   const nav = useNavigate();
   return (
-    <header className="bg-white border-b border-slate-200 sticky top-0 z-[1000]">
+    <header className="site-header">
       <div className="max-w-6xl mx-auto px-4 h-16 flex items-center gap-2">
         <Link to="/" className="flex items-center gap-2 mr-4">
-          <span className="w-9 h-9 rounded-xl bg-brand-600 text-white grid place-items-center font-black text-lg">F</span>
-          <span className="font-bold text-lg tracking-tight">FindIt</span>
+          <span className="logo-mark font-display">F</span>
+          <span className="font-semibold text-lg tracking-tight">FindIt</span>
         </Link>
         <nav className="hidden md:flex items-center gap-1">
           <NavLink to="/browse?type=lost" className={link}>Lost</NavLink>
