@@ -27,11 +27,26 @@ def _bootstrap_admin():
         return
     db = SessionLocal()
     try:
-        if not db.query(models.User).filter_by(email=config.ADMIN_EMAIL.lower()).first():
-            db.add(models.User(name=config.ADMIN_NAME, email=config.ADMIN_EMAIL.lower(),
+        user = db.query(models.User).filter_by(email=config.ADMIN_EMAIL).first()
+        if not user:
+            db.add(models.User(name=config.ADMIN_NAME, email=config.ADMIN_EMAIL,
                                password_hash=auth.hash_password(config.ADMIN_PASSWORD), is_admin=True))
             db.commit()
             log.info("Created admin account %s", config.ADMIN_EMAIL)
+            return
+        # The account may already exist: signed up through the normal form
+        # before the env vars were set, or ADMIN_PASSWORD was changed later.
+        # The env vars are the source of truth for the admin account.
+        changed = False
+        if not user.is_admin:
+            user.is_admin = True
+            changed = True
+        if not auth.verify_password(config.ADMIN_PASSWORD, user.password_hash):
+            user.password_hash = auth.hash_password(config.ADMIN_PASSWORD)
+            changed = True
+        if changed:
+            db.commit()
+            log.info("Updated admin account %s from ADMIN_EMAIL / ADMIN_PASSWORD", config.ADMIN_EMAIL)
     finally:
         db.close()
 
@@ -86,4 +101,6 @@ async def _init_on_first_request(request: Request, call_next):
 @app.get("/api/health")
 def health():
     emb = get_embedder()
-    return {"status": "ok", "embedder": emb.name, "device": emb.device, "cross_modal": emb.cross_modal}
+    return {"status": "ok", "embedder": emb.name, "device": emb.device, "cross_modal": emb.cross_modal,
+            # True when an admin account is set up from ADMIN_EMAIL / ADMIN_PASSWORD (no secrets exposed).
+            "admin_configured": not (config.PRODUCTION and config.ADMIN_PASSWORD_IS_WEAK)}

@@ -78,8 +78,9 @@ DATE_WINDOW_DAYS = int(_env("DATE_WINDOW_DAYS", "30"))
 DISTANCE_WINDOW_KM = float(_env("DISTANCE_WINDOW_KM", "5"))
 
 # --- Admin bootstrap -------------------------------------------------------
-ADMIN_EMAIL = _env("ADMIN_EMAIL", "admin@example.com")
-ADMIN_PASSWORD = _env("ADMIN_PASSWORD", "admin123")
+# .strip(): values pasted into a dashboard often pick up a trailing space or newline.
+ADMIN_EMAIL = _env("ADMIN_EMAIL", "admin@example.com").strip().lower()
+ADMIN_PASSWORD = _env("ADMIN_PASSWORD", "admin123").strip()
 # Never create an admin with a known password in production.
 ADMIN_PASSWORD_IS_WEAK = ADMIN_PASSWORD in ("admin123", "") or len(ADMIN_PASSWORD) < 10
 ADMIN_NAME = _env("ADMIN_NAME", "Site Admin")
