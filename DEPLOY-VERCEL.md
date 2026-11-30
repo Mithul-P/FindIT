@@ -33,7 +33,10 @@ machine with about 2 GB of RAM.
    | `ADMIN_PASSWORD` | a strong password, at least 10 characters |
 
 5. **Deploy** (*Deployments → Redeploy*, or push a commit). The tables and the admin account are created
-   on the first request. Open the site, register, or log in with your admin email.
+   on the first request. Log in with `ADMIN_EMAIL` / `ADMIN_PASSWORD` (don't sign up with that email;
+   if you already did, the account is turned into the admin and its password set to `ADMIN_PASSWORD`).
+   Env var changes only take effect after a redeploy. `/api/health` shows `"admin_configured": true`
+   when the admin password is accepted; `false` means it is missing or shorter than 10 characters.
 
 ## Optional
 
