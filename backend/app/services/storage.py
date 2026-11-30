@@ -46,7 +46,7 @@ def embed_item(item: models.Item, images: list[Image.Image] | None = None) -> No
     from .embedder import item_text
 
     emb = get_embedder()
-    item.embedder = emb.name
+    item.embedder = emb.version
     item.text_embedding = emb.embed_text(
         item_text(item.title, item.category, item.description, item.colour, item.brand, item.marks)
     ).tolist()

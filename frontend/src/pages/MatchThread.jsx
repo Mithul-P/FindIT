@@ -21,6 +21,7 @@ export default function MatchThread() {
   const [claims, setClaims] = useState([]);
   const [text, setText] = useState("");
   const [err, setErr] = useState("");
+  const [sendErr, setSendErr] = useState("");
   const [showClaim, setShowClaim] = useState(false);
   const [claimForm, setClaimForm] = useState({ verification_text: "", serial_number: "" });
   const bottom = useRef();
@@ -38,7 +39,11 @@ export default function MatchThread() {
     const t = setInterval(() => api.messages(id).then(setMsgs).catch(() => {}), 8000); // simple polling chat
     return () => clearInterval(t);
   }, [id]); // eslint-disable-line
-  useEffect(() => bottom.current?.scrollIntoView({ behavior: "smooth" }), [msgs.length]);
+  // Braces matter: newer Chrome returns a Promise from scrollIntoView, and React
+  // would treat a returned value as the effect's cleanup and crash calling it.
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ behavior: "smooth" });
+  }, [msgs.length]);
 
   if (err) return <div className="card p-8 text-center text-red-600">{err}</div>;
   if (!match) return <p className="text-slate-500">Loading…</p>;
@@ -52,9 +57,14 @@ export default function MatchThread() {
   const send = async (e) => {
     e.preventDefault();
     if (!text.trim()) return;
-    const m = await api.sendMessage(id, text.trim());
-    setMsgs([...msgs, m]);
-    setText("");
+    try {
+      const m = await api.sendMessage(id, text.trim());
+      setMsgs([...msgs, m]);
+      setText("");
+      setSendErr("");
+    } catch (ex) {
+      setSendErr(ex.status === 422 ? "Message is too long (max 4000 characters)." : ex.message);
+    }
   };
   const submitClaim = async (e) => {
     e.preventDefault();
@@ -173,6 +183,7 @@ export default function MatchThread() {
           <input className="input flex-1" placeholder="Type a message…" value={text} onChange={(e) => setText(e.target.value)} />
           <button className="btn-primary">Send</button>
         </form>
+        {sendErr && <p className="px-3 pb-3 text-sm text-red-600">{sendErr}</p>}
       </div>
     </div>
   );

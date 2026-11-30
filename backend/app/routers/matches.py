@@ -32,6 +32,8 @@ def _other_party(m: models.Match, user: models.User) -> int:
 def my_matches(db: Session = Depends(get_db), user: models.User = Depends(auth.get_current_user)):
     rows = (db.query(models.Match).join(models.Item, models.Match.lost_item_id == models.Item.id)
             .filter(or_(models.Match.lost_item.has(owner_id=user.id), models.Match.found_item.has(owner_id=user.id)))
+            .filter(models.Match.lost_item.has(models.Item.status != "removed"),
+                    models.Match.found_item.has(models.Item.status != "removed"))
             .order_by(models.Match.updated_at.desc()).all())
     return [match_out(db, m, user) for m in rows]
 

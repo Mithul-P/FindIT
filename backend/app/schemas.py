@@ -1,5 +1,5 @@
 """Pydantic schemas: what the API accepts and returns."""
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Literal, Optional
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
@@ -13,6 +13,11 @@ class UserCreate(BaseModel):
     email: EmailStr
     password: str = Field(min_length=6, max_length=128)
     phone: Optional[str] = Field(default=None, max_length=40)
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def _strip_name(cls, v):
+        return v.strip() if isinstance(v, str) else v
 
 
 class UserLogin(BaseModel):
@@ -65,6 +70,19 @@ class ItemBase(BaseModel):
     campus_location: Optional[str] = Field(default=None, max_length=160)
     lat: Optional[float] = Field(default=None, ge=-90, le=90)
     lng: Optional[float] = Field(default=None, ge=-180, le=180)
+
+    @field_validator("title", mode="before")
+    @classmethod
+    def _strip_title(cls, v):
+        return v.strip() if isinstance(v, str) else v
+
+    @field_validator("event_date")
+    @classmethod
+    def _not_future(cls, v: Optional[date]) -> Optional[date]:
+        # one day of slack for time zones
+        if v is not None and v > date.today() + timedelta(days=1):
+            raise ValueError("date can't be in the future")
+        return v
 
     @field_validator("category")
     @classmethod
@@ -129,6 +147,11 @@ class MatchOut(BaseModel):
 # --- Messages --------------------------------------------------------------
 class MessageCreate(BaseModel):
     body: str = Field(min_length=1, max_length=4000)
+
+    @field_validator("body", mode="before")
+    @classmethod
+    def _strip_body(cls, v):
+        return v.strip() if isinstance(v, str) else v
 
 
 class MessageOut(BaseModel):
