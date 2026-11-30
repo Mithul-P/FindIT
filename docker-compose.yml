@@ -1,0 +1,42 @@
+services:
+  backend:
+    build: ./backend
+    env_file: .env
+    environment:
+      - CORS_ORIGINS=http://localhost,http://localhost:5173,http://localhost:3000
+      - SEED_DEMO=${SEED_DEMO:-1}         # set SEED_DEMO=0 to skip the demo users/items
+      - DATABASE_URL=${DATABASE_URL:-sqlite:////app/data/lostfound.db}
+    volumes:
+      - dbdata:/app/data
+      - model-cache:/root/.cache          # CLIP weights persist between restarts
+    ports:
+      - "8000:8000"
+    # For NVIDIA GPU: uncomment and install the nvidia container toolkit
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices: [{ driver: nvidia, count: 1, capabilities: [gpu] }]
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+
+  # Optional PostgreSQL. To use it: uncomment this service, and in .env set
+  #   DATABASE_URL=postgresql+psycopg2://findit:findit@db:5432/findit
+  # and add psycopg2-binary to backend/requirements.txt.
+  # db:
+  #   image: postgres:16-alpine
+  #   environment:
+  #     POSTGRES_USER: findit
+  #     POSTGRES_PASSWORD: findit
+  #     POSTGRES_DB: findit
+  #   volumes:
+  #     - pgdata:/var/lib/postgresql/data
+
+volumes:
+  dbdata:
+  model-cache:
+  # pgdata:

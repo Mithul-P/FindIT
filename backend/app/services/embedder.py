@@ -1,0 +1,171 @@
+"""
+Embedding service.
+
+Turns an image or a piece of text into a fixed-length vector so that items can
+be compared with cosine similarity.
+
+Two implementations:
+
+  ClipEmbedder   (default)  OpenAI CLIP ViT-B/32 via `open_clip`. Images and
+                            text live in the SAME 512-d space, which means a
+                            photo of a found wallet can be compared directly
+                            against a text-only "lost brown leather wallet" post.
+                            Weights (~350 MB) download once on first run and
+                            are cached by open_clip / torch hub. Uses CUDA when
+                            available, otherwise CPU.
+
+  SimpleEmbedder (fallback) No deep learning. Images -> 512-bin HSV colour
+                            histogram; text -> hashed bag-of-words. Image and
+                            text vectors are NOT comparable with each other, so
+                            the matcher falls back to text<->text for cross-modal
+                            pairs. Chosen automatically if CLIP fails to load, or
+                            with EMBEDDER=simple.
+
+Both expose:
+    name                       -> "clip" | "simple"
+    device                     -> "cuda" | "cpu"
+    cross_modal                -> can image and text vectors be compared?
+    embed_image(PIL.Image)     -> np.ndarray (unit length)
+    embed_text(str)            -> np.ndarray (unit length)
+    calib                      -> {"img_img": (lo, hi), "img_txt": (lo, hi), "txt_txt": (lo, hi)}
+                                  raw cosine ranges that are mapped to 0..1
+"""
+from __future__ import annotations
+
+import hashlib
+import logging
+import re
+import threading
+
+import numpy as np
+from PIL import Image
+
+from .. import config
+
+log = logging.getLogger("findit.embedder")
+
+DIM = 512
+
+
+def _unit(v: np.ndarray) -> np.ndarray:
+    v = np.asarray(v, dtype=np.float32).ravel()
+    n = np.linalg.norm(v)
+    return v / n if n > 0 else v
+
+
+# ---------------------------------------------------------------------------
+class SimpleEmbedder:
+    name = "simple"
+    device = "cpu"
+    cross_modal = False
+    calib = {"img_img": (0.55, 0.98), "img_txt": (0.0, 1.0), "txt_txt": (0.05, 0.75)}
+
+    _token_re = re.compile(r"[a-z0-9]+")
+
+    def embed_image(self, img: Image.Image) -> np.ndarray:
+        hsv = np.asarray(img.convert("RGB").resize((128, 128)).convert("HSV"), dtype=np.float32)
+        h, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+        # 8 x 8 x 8 = 512 joint histogram
+        hist, _ = np.histogramdd(
+            np.stack([h.ravel(), s.ravel(), v.ravel()], axis=1),
+            bins=(8, 8, 8), range=((0, 256), (0, 256), (0, 256)),
+        )
+        hist = np.sqrt(hist.ravel())  # Hellinger trick: less dominated by big flat areas
+        return _unit(hist)
+
+    def embed_text(self, text: str) -> np.ndarray:
+        vec = np.zeros(DIM, dtype=np.float32)
+        tokens = self._token_re.findall((text or "").lower())
+        # unigrams + bigrams, hashed into 512 buckets
+        grams = tokens + [f"{a}_{b}" for a, b in zip(tokens, tokens[1:])]
+        for g in grams:
+            idx = int(hashlib.md5(g.encode()).hexdigest(), 16) % DIM
+            vec[idx] += 1.0
+        return _unit(np.sqrt(vec))
+
+
+# ---------------------------------------------------------------------------
+class ClipEmbedder:
+    name = "clip"
+    cross_modal = True
+    # Typical cosine ranges for CLIP ViT-B/32; mapped linearly onto 0..1.
+    calib = {"img_img": (0.50, 0.95), "img_txt": (0.16, 0.34), "txt_txt": (0.60, 0.98)}
+
+    def __init__(self):
+        import torch
+        import open_clip
+
+        if config.DEVICE == "auto":
+            self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        else:
+            self.device = config.DEVICE
+        log.info("Loading CLIP %s/%s on %s ...", config.CLIP_MODEL, config.CLIP_PRETRAINED, self.device)
+        self._torch = torch
+        self._model, _, self._preprocess = open_clip.create_model_and_transforms(
+            config.CLIP_MODEL, pretrained=config.CLIP_PRETRAINED, device=self.device
+        )
+        self._model.eval()
+        self._tokenizer = open_clip.get_tokenizer(config.CLIP_MODEL)
+        self._lock = threading.Lock()
+        log.info("CLIP ready.")
+
+    def embed_image(self, img: Image.Image) -> np.ndarray:
+        t = self._preprocess(img.convert("RGB")).unsqueeze(0).to(self.device)
+        with self._lock, self._torch.no_grad():
+            feats = self._model.encode_image(t)
+            feats = feats / feats.norm(dim=-1, keepdim=True)
+        return _unit(feats[0].float().cpu().numpy())
+
+    def embed_text(self, text: str) -> np.ndarray:
+        text = (text or "").strip() or "an item"
+        tok = self._tokenizer([text[:300]]).to(self.device)
+        with self._lock, self._torch.no_grad():
+            feats = self._model.encode_text(tok)
+            feats = feats / feats.norm(dim=-1, keepdim=True)
+        return _unit(feats[0].float().cpu().numpy())
+
+
+# ---------------------------------------------------------------------------
+_embedder = None
+_init_lock = threading.Lock()
+
+
+def get_embedder():
+    """Lazily build the embedder once per process."""
+    global _embedder
+    if _embedder is not None:
+        return _embedder
+    with _init_lock:
+        if _embedder is not None:
+            return _embedder
+        if config.EMBEDDER == "clip":
+            try:
+                _embedder = ClipEmbedder()
+            except Exception as exc:  # torch / open_clip missing, no internet for weights, etc.
+                log.warning("CLIP unavailable (%s). Falling back to SimpleEmbedder.", exc)
+                _embedder = SimpleEmbedder()
+        else:
+            _embedder = SimpleEmbedder()
+        log.info("Embedder in use: %s (%s)", _embedder.name, _embedder.device)
+    return _embedder
+
+
+def item_text(title: str, category: str, description: str | None, colour: str | None,
+              brand: str | None, marks: str | None) -> str:
+    """Build one descriptive sentence for the text encoder.
+
+    CLIP works best with natural photo-caption style text, so we phrase it as
+    'a photo of a <colour> <brand> <title>, <category>. <description> <marks>'.
+    """
+    bits = ["a photo of a"]
+    if colour:
+        bits.append(colour)
+    if brand:
+        bits.append(brand)
+    bits.append(title)
+    s = " ".join(bits) + f", {category}."
+    if description:
+        s += " " + description.strip()
+    if marks:
+        s += " Marks: " + marks.strip()
+    return s

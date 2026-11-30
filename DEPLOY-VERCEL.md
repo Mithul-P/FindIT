@@ -1,0 +1,54 @@
+# Deploying FindIt on Vercel
+
+Everything runs in **one Vercel project**:
+
+| Part | Where it runs |
+|---|---|
+| React frontend | Vercel static hosting (built from `frontend/`) |
+| FastAPI backend | A Vercel Python function (`api/index.py`, every `/api/*` request) |
+| Database **and photos** | Postgres from Neon (free), connected through Vercel's Storage tab |
+
+Photos are stored in the database, because Vercel functions have no permanent disk.
+
+**Matching on Vercel uses the lightweight matcher** (colour histogram + keywords), because PyTorch/CLIP
+is too large for a Vercel function. Matching still uses colour, brand, date and location, but it can't
+compare photos with text descriptions. For full CLIP matching, use the Docker setup in `SETUP.md` on a
+machine with about 2 GB of RAM.
+
+## Steps (about 10 minutes, all free on the Hobby plan)
+
+1. **Put the code on GitHub.** Create a repository and push this folder to it (the `.gitignore` keeps out
+   `node_modules`, databases and `.env`).
+2. **Import it in Vercel.** On vercel.com, go to *Add New… → Project*, pick the repository and keep
+   the root directory as the repository root. `vercel.json` already sets the build. Don't deploy yet if it
+   lets you skip; if it deploys, the first deploy will fail until steps 3 and 4 are done, which is fine.
+3. **Add a database.** In the project open *Storage → Create Database → Neon (Postgres)*, keep the free
+   plan, and connect it to the project for all environments. This adds `DATABASE_URL` automatically.
+4. **Add environment variables** (*Settings → Environment Variables*):
+
+   | Name | Value |
+   |---|---|
+   | `SECRET_KEY` | a random string of at least 32 characters (e.g. the output of `openssl rand -hex 32`) |
+   | `ADMIN_EMAIL` | the email you want to log in to the admin dashboard with |
+   | `ADMIN_PASSWORD` | a strong password, at least 10 characters |
+
+5. **Deploy** (*Deployments → Redeploy*, or push a commit). The tables and the admin account are created
+   on the first request. Open the site, register, or log in with your admin email.
+
+## Optional
+
+* **Demo data.** To fill the site with the 12 sample items, run the seed once from your computer against
+  the Neon database (copy `DATABASE_URL` from Vercel):
+  ```bash
+  cd backend && pip install -r ../requirements.txt
+  DATABASE_URL="postgres://…" EMBEDDER=simple python seed.py
+  ```
+  This also creates demo users with the public password `password123`, so only do it for a demo.
+* **Your campus.** Change `DEFAULT_CENTER` in `frontend/src/components/LocationMap.jsx` and
+  `CAMPUS_PLACES` in `frontend/src/pages/PostItem.jsx`.
+* **Matching thresholds** (`MIN_MATCH_SCORE`, `NOTIFY_MATCH_SCORE`, …) can be set as environment variables too.
+
+## What the app refuses to do in production
+
+On Vercel (or with `PRODUCTION=1`) the backend will not start without a proper `SECRET_KEY` and a
+Postgres database, and it will not create an admin account with a weak password such as `admin123`.
