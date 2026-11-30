@@ -62,6 +62,17 @@ export default function Navbar() {
         {user && <NavLink to="/my" className={link}>My posts</NavLink>}
         {user && <NavLink to="/matches" className={link}>Matches</NavLink>}
         {user?.is_admin && <NavLink to="/admin" className={link}>Admin</NavLink>}
+        {user && (
+          <button
+            className="sm:hidden ml-auto px-3 py-2 text-sm text-slate-500 hover:text-slate-800 shrink-0"
+            onClick={() => {
+              logout();
+              nav("/");
+            }}
+          >
+            Logout
+          </button>
+        )}
       </nav>
     </header>
   );
