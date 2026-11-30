@@ -1,18 +1,11 @@
-# --- web ---
 fastapi==0.115.6
 uvicorn[standard]==0.32.1
 python-multipart==0.0.20
 pydantic[email]==2.10.4
 python-dotenv==1.0.1
-# --- database ---
 SQLAlchemy==2.0.36
-psycopg2-binary==2.9.10          # PostgreSQL driver
-# --- auth ---
+psycopg2-binary==2.9.10
 PyJWT==2.10.1
 bcrypt==4.2.1
-# --- images / ML ---
 Pillow==11.0.0
 numpy>=1.26,<3
-torch>=2.2                        # CPU build is fine; CUDA build picked up automatically if installed
-torchvision>=0.17
-open_clip_torch>=2.29
