@@ -1,6 +1,8 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./lib/auth";
 import Navbar from "./components/Navbar";
+import Footer from "./components/Footer";
+import Effects from "./components/Effects";
 import Home from "./pages/Home";
 import Browse from "./pages/Browse";
 import ItemDetail from "./pages/ItemDetail";
@@ -19,12 +21,18 @@ function Private({ children, admin = false }) {
   return children;
 }
 
+function Page({ children }) {
+  const loc = useLocation();
+  return <main key={loc.pathname} className="page page-enter max-w-6xl mx-auto px-4 py-8">{children}</main>;
+}
+
 export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Navbar />
-        <main className="max-w-6xl mx-auto px-4 py-6">
+        <Effects />
+        <Page>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/browse" element={<Browse />} />
@@ -40,8 +48,8 @@ export default function App() {
             <Route path="/admin" element={<Private admin><Admin /></Private>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
-        </main>
-        <footer className="text-center text-xs text-slate-400 py-8">FindIt · Lost & Found with CLIP image matching</footer>
+        </Page>
+        <Footer />
       </BrowserRouter>
     </AuthProvider>
   );

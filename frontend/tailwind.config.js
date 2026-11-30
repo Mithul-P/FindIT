@@ -19,6 +19,8 @@ export default {
         indigo: scale("indigo"),
         lost: v("lost"),
         found: v("found"),
+        sun: { DEFAULT: v("sun"), deep: v("sun-deep") },
+        navy: v("navy"),
       },
       fontFamily: {
         sans: ["var(--font-body)", "ui-sans-serif", "system-ui", "sans-serif"],

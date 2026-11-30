@@ -41,25 +41,39 @@ export function Photo({ item, className = "" }) {
 }
 
 export default function ItemCard({ item, showMatch = true }) {
+  const best = Math.round((item.best_match_score || 0) * 100);
   return (
-    <Link to={`/items/${item.id}`} className="card overflow-hidden hover:shadow-md transition group flex flex-col">
-      <div className="relative">
-        <Photo item={item} className="w-full h-44 group-hover:scale-[1.02] transition" />
-        <div className="absolute top-2 left-2 flex gap-1">
+    <Link to={`/items/${item.id}`} className="card item-card overflow-hidden group flex flex-col h-full">
+      <div className="item-photo relative overflow-hidden">
+        <Photo item={item} className="w-full h-48 group-hover:scale-105 transition duration-500" />
+        <div className="item-photo-shade" />
+        <div className="absolute top-3 left-3 flex gap-1">
           <TypeBadge type={item.type} />
           {item.status !== "open" && <StatusBadge status={item.status} />}
         </div>
+        {showMatch && item.match_count > 0 && (
+          <div className="item-ring" title={`Best match ${best}%`}>
+            <svg viewBox="0 0 36 36" className="w-11 h-11 -rotate-90">
+              <circle cx="18" cy="18" r="15" className="ring-track" />
+              <circle cx="18" cy="18" r="15" className="ring-value" pathLength="100" strokeDasharray={`${best} 100`} />
+            </svg>
+            <span>{best}</span>
+          </div>
+        )}
+        <div className="item-place">📍 {item.campus_location || item.location_text || "Location not given"}</div>
       </div>
-      <div className="p-3 flex-1 flex flex-col gap-1">
-        <div className="font-semibold leading-tight line-clamp-1">{item.title}</div>
+      <div className="p-4 flex-1 flex flex-col gap-1">
+        <div className="item-title line-clamp-1">{item.title}</div>
         <div className="text-xs text-slate-500">
           {cap(item.category)} · {fmtDate(item.event_date)}
         </div>
-        <div className="text-xs text-slate-500 line-clamp-1">📍 {item.campus_location || item.location_text || "Location not given"}</div>
-        {showMatch && item.match_count > 0 && (
-          <div className="mt-auto pt-2 text-xs text-brand-700 font-medium">
+        {showMatch && item.match_count > 0 ? (
+          <div className="item-match mt-auto pt-3">
+            <span className="item-match-dot" />
             {item.match_count} possible match{item.match_count > 1 ? "es" : ""} · best {pct(item.best_match_score)}
           </div>
+        ) : (
+          <div className="mt-auto pt-3 text-xs text-slate-400">No matches yet</div>
         )}
       </div>
     </Link>
