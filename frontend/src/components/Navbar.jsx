@@ -36,8 +36,8 @@ export default function Navbar() {
                   </span>
                 )}
               </Link>
-              <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-slate-200">
-                <span className="text-sm text-slate-600">{user.name}</span>
+              <div className="hidden sm:flex items-center gap-3 ml-1">
+                <span className="text-sm font-medium text-slate-700">{user.name}</span>
                 <button
                   className="text-sm text-slate-500 hover:text-slate-800"
                   onClick={() => {

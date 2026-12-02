@@ -31,7 +31,7 @@
   /* Header */
   .site-header { @apply sticky top-0 z-[1000] border-b border-slate-200; background: rgb(255 255 255 / .95); }
   .logo-mark { @apply w-8 h-8 rounded-lg grid place-items-center font-semibold text-base; font-family: var(--font-display); background: rgb(var(--c-brand-600)); color: rgb(var(--c-sun)); }
-  .nav-link { @apply relative px-3 py-2 rounded-lg text-sm font-medium text-slate-500 transition-colors duration-150 hover:text-slate-900; }
+  .nav-link { @apply relative whitespace-nowrap px-3 py-2 rounded-lg text-sm font-medium text-slate-500 transition-colors duration-150 hover:text-slate-900; }
   .nav-link.active { @apply text-slate-900; }
   .nav-link.active::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 2px; height: 2px; border-radius: 2px; background: rgb(var(--c-sun-deep)); }
 
