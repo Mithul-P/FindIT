@@ -37,7 +37,7 @@ export default function Admin() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <h1 className="text-2xl font-bold">Admin dashboard</h1>
+        <h1 className="text-2xl font-semibold">Admin dashboard</h1>
         <button className="btn-ghost" onClick={rematch} disabled={busy}>{busy ? "Re-matching…" : "⟳ Re-run matching for all"}</button>
       </div>
       <div className="flex gap-1 rounded-xl bg-slate-100 p-1 w-fit">
@@ -53,7 +53,7 @@ export default function Admin() {
             ["Resolved", stats.items_resolved], ["Matches", stats.matches], ["Pending claims", stats.claims_pending],
             ["Embedder", stats.embedder.toUpperCase()], ["Device", stats.device.toUpperCase()],
           ].map(([k, v]) => (
-            <div key={k} className="card p-4"><div className="text-xs text-slate-500">{k}</div><div className="text-2xl font-bold">{v}</div></div>
+            <div key={k} className="card p-4"><div className="text-xs text-slate-500">{k}</div><div className="text-2xl font-semibold tabular-nums">{v}</div></div>
           ))}
         </div>
       )}
@@ -95,7 +95,7 @@ export default function Admin() {
             <tr key={c.id}>
               <td>{c.id}</td><td><Link className="text-brand-600" to={`/matches/${c.match_id}`}>#{c.match_id}</Link></td>
               <td>{c.claimant.name}</td><td className="max-w-xs truncate">{c.verification_text}</td>
-              <td>{c.serial_matches === null ? "—" : c.serial_matches ? "✔" : "✘"}</td><td>{c.status}</td><td>{fmtDateTime(c.created_at)}</td>
+              <td>{c.serial_matches === null ? "—" : c.serial_matches ? "Matches" : "No match"}</td><td>{c.status}</td><td>{fmtDateTime(c.created_at)}</td>
             </tr>
           ))}
         </Table>

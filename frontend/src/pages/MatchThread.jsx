@@ -97,7 +97,7 @@ export default function MatchThread() {
 
       {accepted && match.contact && (
         <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4">
-          <div className="font-semibold text-emerald-800">✅ Claim accepted — you're connected!</div>
+          <div className="font-semibold text-emerald-800">Claim accepted. You're connected</div>
           <div className="grid sm:grid-cols-2 gap-3 mt-2 text-sm">
             {[["Lost by", match.contact.lost_owner], ["Found by", match.contact.found_owner]].map(([l, c]) => (
               <div key={l} className="bg-white rounded-xl p-3 border border-emerald-100">
@@ -115,7 +115,7 @@ export default function MatchThread() {
       {/* Claims */}
       <div className="card p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="font-bold">Claim</h2>
+          <h2 className="font-semibold">Claim</h2>
           {!pending && !accepted && (
             <button className="btn-primary text-sm" onClick={() => setShowClaim(!showClaim)}>
               {iAmLost ? "This is mine — claim it" : "Confirm this is theirs"}
@@ -143,8 +143,8 @@ export default function MatchThread() {
             <div className="flex items-center gap-2 flex-wrap">
               <span className="font-medium">{c.claimant.name}</span>
               <span className={`badge ${c.status === "accepted" ? "bg-emerald-100 text-emerald-700" : c.status === "rejected" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700"}`}>{c.status}</span>
-              {c.serial_matches === true && <span className="badge bg-emerald-100 text-emerald-700">serial ✔ matches</span>}
-              {c.serial_matches === false && <span className="badge bg-red-100 text-red-700">serial ✘ does not match</span>}
+              {c.serial_matches === true && <span className="badge bg-emerald-100 text-emerald-700">Serial matches</span>}
+              {c.serial_matches === false && <span className="badge bg-red-100 text-red-700">Serial does not match</span>}
               <span className="text-xs text-slate-400 ml-auto">{fmtDateTime(c.created_at)}</span>
             </div>
             <p className="mt-1 whitespace-pre-line">{c.verification_text}</p>
@@ -162,7 +162,7 @@ export default function MatchThread() {
 
       {/* Chat */}
       <div className="card flex flex-col h-[420px]">
-        <div className="px-4 py-3 border-b border-slate-100 font-bold">Messages</div>
+        <div className="px-4 py-3 border-b border-slate-100 font-semibold">Messages</div>
         <div className="flex-1 overflow-y-auto p-4 space-y-2">
           {msgs.length === 0 && <p className="text-sm text-slate-400 text-center mt-10">Say hello and ask a question to check it's the same item.</p>}
           {msgs.map((m) => {
@@ -196,7 +196,7 @@ function Side({ label, item }) {
       <div className="min-w-0">
         <div className="text-xs text-slate-500">{label}</div>
         <div className="flex items-center gap-1"><TypeBadge type={item.type} /><span className="font-semibold truncate">{item.title}</span></div>
-        <div className="text-xs text-slate-500 truncate">📍 {item.campus_location || item.location_text || "—"}</div>
+        <div className="text-xs text-slate-500 truncate">{item.campus_location || item.location_text || "—"}</div>
       </div>
     </Link>
   );

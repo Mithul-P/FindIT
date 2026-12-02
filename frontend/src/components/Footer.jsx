@@ -7,7 +7,7 @@ export default function Footer() {
         <div>
           <Link to="/" className="flex items-center gap-2">
             <span className="logo-mark">F</span>
-            <span className="font-display font-bold text-lg tracking-tight">FindIt</span>
+            <span className="font-display font-semibold text-lg">FindIt</span>
           </Link>
           <p className="mt-3 text-sm text-slate-500 max-w-xs">
             The campus lost and found that matches photos for you, so things get back to their owners faster.
@@ -33,7 +33,7 @@ function FooterCol({ title, links }) {
       <div className="footer-head">{title}</div>
       <ul className="mt-3 space-y-2">
         {links.map(([label, to]) => (
-          <li key={to}><Link to={to} className="text-sm text-slate-500 hover:text-slate-900 transition">{label}</Link></li>
+          <li key={to}><Link to={to} className="text-sm text-slate-500 hover:text-slate-900 transition-colors duration-150">{label}</Link></li>
         ))}
       </ul>
     </div>
