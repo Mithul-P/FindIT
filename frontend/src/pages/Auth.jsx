@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
+import { KeyRound, LockKeyhole, Mail, MailCheck, TriangleAlert, UserPlus } from "lucide-react";
 
 const RESEND_SECONDS = 60;
 
@@ -38,7 +39,7 @@ export function Login() {
     }
   };
   return (
-    <AuthBox icon="🔑" title="Welcome back" onSubmit={submit} err={err} footer={<>No account? <Link className="text-brand-600 font-medium" to="/register">Sign up</Link></>}>
+    <AuthBox icon={<KeyRound className="w-5 h-5" strokeWidth={1.75} />} title="Welcome back" onSubmit={submit} err={err} footer={<>No account? <Link className="text-brand-600 font-medium" to="/register">Sign up</Link></>}>
       <input className="input" type="email" autoComplete="email" placeholder="Email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
       <input className="input" type="password" autoComplete="current-password" placeholder="Password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
       <div className="text-right -mt-1">
@@ -69,7 +70,7 @@ export function Register() {
     }
   };
   return (
-    <AuthBox icon="👋" title="Create an account" subtitle="We'll email you a code to confirm it's really you." onSubmit={submit} err={err} footer={<>Already registered? <Link className="text-brand-600 font-medium" to="/login">Log in</Link></>}>
+    <AuthBox icon={<UserPlus className="w-5 h-5" strokeWidth={1.75} />} title="Create an account" subtitle="We'll email you a code to confirm it's really you." onSubmit={submit} err={err} footer={<>Already registered? <Link className="text-brand-600 font-medium" to="/login">Log in</Link></>}>
       <input className="input" autoComplete="name" placeholder="Full name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
       <input className="input" type="email" autoComplete="email" placeholder="Email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
       <input className="input" autoComplete="tel" placeholder="Phone (optional, shown only after an accepted claim)" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
@@ -99,7 +100,7 @@ export function VerifyEmail() {
 
   if (!email) {
     return (
-      <AuthBox icon="✉️" title="Verify your email" footer={<Link className="text-brand-600 font-medium" to="/login">Back to log in</Link>}>
+      <AuthBox icon={<Mail className="w-5 h-5" strokeWidth={1.75} />} title="Verify your email" footer={<Link className="text-brand-600 font-medium" to="/login">Back to log in</Link>}>
         <p className="text-sm text-slate-600 text-center">Log in with your email and password and we'll send you a new code.</p>
       </AuthBox>
     );
@@ -133,7 +134,7 @@ export function VerifyEmail() {
 
   return (
     <AuthBox
-      icon="✉️"
+      icon={<Mail className="w-5 h-5" strokeWidth={1.75} />}
       title="Check your email"
       subtitle={<>We sent a 6-digit code to <b className="text-slate-800 [overflow-wrap:anywhere]">{email}</b>. It expires in 15 minutes.</>}
       onSubmit={submit}
@@ -188,7 +189,7 @@ export function ForgotPassword() {
   };
   if (sent) {
     return (
-      <AuthBox icon="📬" title="Check your inbox" footer={<Link className="text-brand-600 font-medium" to="/login">Back to log in</Link>}>
+      <AuthBox icon={<MailCheck className="w-5 h-5" strokeWidth={1.75} />} title="Check your inbox" footer={<Link className="text-brand-600 font-medium" to="/login">Back to log in</Link>}>
         <p className="text-sm text-slate-600 text-center">
           If <b className="text-slate-800 [overflow-wrap:anywhere]">{email}</b> has a FindIt account, we've sent it a link to choose a new password. The link works once and expires in 30 minutes.
         </p>
@@ -197,7 +198,7 @@ export function ForgotPassword() {
     );
   }
   return (
-    <AuthBox icon="🔒" title="Forgot your password?" subtitle="Enter your email and we'll send you a link to reset it." onSubmit={submit} err={err} footer={<>Remembered it? <Link className="text-brand-600 font-medium" to="/login">Log in</Link></>}>
+    <AuthBox icon={<LockKeyhole className="w-5 h-5" strokeWidth={1.75} />} title="Forgot your password?" subtitle="Enter your email and we'll send you a link to reset it." onSubmit={submit} err={err} footer={<>Remembered it? <Link className="text-brand-600 font-medium" to="/login">Log in</Link></>}>
       <input className="input" type="email" autoComplete="email" placeholder="Email" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
       <button className="btn-primary w-full" disabled={busy}>{busy ? "Sending…" : "Send reset link"}</button>
     </AuthBox>
@@ -214,7 +215,7 @@ export function ResetPassword() {
   const [busy, setBusy] = useState(false);
   if (!token) {
     return (
-      <AuthBox icon="⚠️" title="Link not valid" footer={<Link className="text-brand-600 font-medium" to="/login">Back to log in</Link>}>
+      <AuthBox icon={<TriangleAlert className="w-5 h-5" strokeWidth={1.75} />} title="Link not valid" footer={<Link className="text-brand-600 font-medium" to="/login">Back to log in</Link>}>
         <p className="text-sm text-slate-600 text-center">This reset link is incomplete. Open the link from the email again, or ask for a new one.</p>
         <Link to="/forgot-password" className="btn-primary w-full">Send a new link</Link>
       </AuthBox>
@@ -235,7 +236,7 @@ export function ResetPassword() {
   };
   return (
     <AuthBox
-      icon="🔑"
+      icon={<KeyRound className="w-5 h-5" strokeWidth={1.75} />}
       title="Choose a new password"
       subtitle="You'll be logged in right after, and signed out everywhere else."
       onSubmit={submit}
@@ -254,7 +255,7 @@ function AuthBox({ icon, title, subtitle, onSubmit, err, note, footer, children 
   return (
     <Tag onSubmit={onSubmit} className="auth-card max-w-sm mx-auto card p-6 space-y-3 mt-8">
       {icon && <div className="auth-icon" aria-hidden="true">{icon}</div>}
-      <h1 className="text-2xl font-bold text-center">{title}</h1>
+      <h1 className="text-2xl font-semibold text-center">{title}</h1>
       {subtitle && <p className="text-sm text-slate-500 text-center -mt-1">{subtitle}</p>}
       {err && <div role="alert" className="rounded-lg bg-red-50 text-red-700 p-2 text-sm">{err}</div>}
       {note && <div role="status" className="auth-note">{note}</div>}
