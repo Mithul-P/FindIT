@@ -17,6 +17,12 @@
   .btn-ghost { @apply inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition duration-200 hover:-translate-y-0.5 hover:border-brand-300 hover:text-brand-700 disabled:opacity-50; }
   .btn-sun { @apply inline-flex items-center justify-center gap-1.5 rounded-xl px-5 py-3 font-bold transition duration-200 hover:-translate-y-0.5; background: rgb(var(--c-sun)); color: rgb(var(--c-navy)); box-shadow: 0 10px 24px -10px rgb(245 184 0 / .9); }
   .btn-sun:hover { background: rgb(var(--c-sun-deep)); }
+  /* sign-in, verification and password reset cards */
+  .auth-card { position: relative; overflow: hidden; }
+  .auth-card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, rgb(var(--c-brand-500)), rgb(var(--c-sun))); }
+  .auth-icon { @apply mx-auto w-14 h-14 rounded-2xl grid place-items-center text-2xl; background: linear-gradient(135deg, rgb(var(--c-brand-500)), rgb(var(--c-brand-800))); box-shadow: 0 0 0 4px rgb(var(--c-sun) / .35), 0 10px 24px -12px rgb(31 79 224 / .9); animation: pop .5s cubic-bezier(.2,1.4,.4,1) both; }
+  .code-input { @apply text-center text-2xl font-extrabold tracking-[0.5em] py-3; font-family: var(--font-display); }
+  .auth-note { @apply rounded-lg p-2 text-sm font-medium; background: rgb(var(--c-sun) / .15); color: rgb(var(--c-navy)); border: 1px solid rgb(var(--c-sun) / .5); }
   .badge { @apply inline-block rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider; }
   .admin-table th { @apply text-left text-xs uppercase tracking-wide text-slate-500 px-3 py-2 border-b border-slate-200 bg-slate-50; }
   .admin-table td { @apply px-3 py-2 border-b border-slate-100 align-top; }

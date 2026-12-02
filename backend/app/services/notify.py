@@ -1,4 +1,4 @@
-"""In-app notifications (no email — by design)."""
+"""In-app notifications (account emails live in services/email.py)."""
 from sqlalchemy.orm import Session
 
 from .. import models

@@ -1,4 +1,5 @@
 """Password hashing + JWT helpers + FastAPI auth dependencies."""
+import hashlib
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
@@ -24,16 +25,21 @@ def verify_password(password: str, password_hash: str) -> bool:
         return False
 
 
-def create_access_token(user_id: int) -> str:
+def _password_version(user: models.User) -> str:
+    """Changes whenever the password changes, so a reset logs out old sessions."""
+    return hashlib.sha256(user.password_hash.encode()).hexdigest()[:12]
+
+
+def create_access_token(user: models.User) -> str:
     expire = datetime.now(timezone.utc) + timedelta(minutes=config.ACCESS_TOKEN_EXPIRE_MINUTES)
-    payload = {"sub": str(user_id), "exp": expire}
+    payload = {"sub": str(user.id), "pv": _password_version(user), "exp": expire}
     return jwt.encode(payload, config.SECRET_KEY, algorithm="HS256")
 
 
-def _decode(token: str) -> int | None:
+def _decode(token: str) -> tuple[int, str | None] | None:
     try:
         payload = jwt.decode(token, config.SECRET_KEY, algorithms=["HS256"])
-        return int(payload["sub"])
+        return int(payload["sub"]), payload.get("pv")
     except (jwt.PyJWTError, KeyError, ValueError):
         return None
 
@@ -44,10 +50,15 @@ def get_current_user_optional(
 ) -> models.User | None:
     if creds is None:
         return None
-    user_id = _decode(creds.credentials)
-    if user_id is None:
+    decoded = _decode(creds.credentials)
+    if decoded is None:
         return None
-    return db.get(models.User, user_id)
+    user_id, pv = decoded
+    user = db.get(models.User, user_id)
+    # Tokens from before this check have no "pv"; they keep working until they expire.
+    if user is None or (pv is not None and pv != _password_version(user)):
+        return None
+    return user
 
 
 def get_current_user(user: models.User | None = Depends(get_current_user_optional)) -> models.User:

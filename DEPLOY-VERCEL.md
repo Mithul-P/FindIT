@@ -55,3 +55,31 @@ machine with about 2 GB of RAM.
 
 On Vercel (or with `PRODUCTION=1`) the backend will not start without a proper `SECRET_KEY` and a
 Postgres database, and it will not create an admin account with a weak password such as `admin123`.
+
+## Email verification and forgot password
+
+New sign-ups get a 6-digit code by email and must enter it before they can log in. "Forgot password?"
+on the login page emails a one-time reset link (valid 30 minutes). Accounts created before this feature
+count as already verified.
+
+Add these in Vercel → Project → Settings → Environment Variables, then redeploy.
+
+**Gmail (easiest, free, sends to anyone):** turn on 2-Step Verification on the Google account, create an
+app password at https://myaccount.google.com/apppasswords, then set
+
+| Name | Value |
+|---|---|
+| `SMTP_HOST` | `smtp.gmail.com` |
+| `SMTP_PORT` | `587` |
+| `SMTP_USER` | the Gmail address |
+| `SMTP_PASSWORD` | the 16-letter app password (spaces are fine) |
+| `EMAIL_FROM` | optional, e.g. `FindIt <the Gmail address>` |
+
+**Or Resend:** set `RESEND_API_KEY` and `EMAIL_FROM` (an address on a domain you verified in Resend;
+without a domain Resend only delivers to your own account email).
+
+Optional: `APP_URL` (site address used in reset links; Vercel's production domain is used by default),
+`REQUIRE_EMAIL_VERIFICATION=0` to turn the code step off.
+
+`/api/health` shows `"email": "smtp"` (or `"resend"`) once it is set up. With no email settings, sign-up
+works without a code and "Forgot password" says it isn't set up yet.
