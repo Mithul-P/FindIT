@@ -1,5 +1,6 @@
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../lib/auth";
+import { Bell, Plus } from "lucide-react";
 
 const link = ({ isActive }) => `nav-link ${isActive ? "active" : ""}`;
 
@@ -14,7 +15,7 @@ export default function Navbar() {
       <div className="max-w-6xl mx-auto px-4 h-16 flex items-center gap-2">
         <Link to="/" className="flex items-center gap-2 mr-4">
           <span className="logo-mark">F</span>
-          <span className="font-display font-extrabold text-lg tracking-tight">FindIt</span>
+          <span className="font-display font-semibold text-lg">FindIt</span>
         </Link>
         <nav className="hidden md:flex items-center gap-1">
           <NavLink to="/browse?type=lost" className={typeLink("lost")}>Lost</NavLink>
@@ -26,19 +27,17 @@ export default function Navbar() {
         <div className="ml-auto flex items-center gap-2">
           {user ? (
             <>
-              <Link to="/post" className="btn-primary">+ Post item</Link>
-              <Link to="/notifications" className="relative p-2 rounded-lg hover:bg-slate-100" title="Notifications">
-                <svg className="w-6 h-6 text-slate-600" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2a2 2 0 01-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                </svg>
+              <Link to="/post" className="btn-primary"><Plus className="icon" /> Post item</Link>
+              <Link to="/notifications" className="relative p-2 rounded-lg transition-colors duration-150 hover:bg-slate-100" title="Notifications" aria-label="Notifications">
+                <Bell className="w-5 h-5 text-slate-600" strokeWidth={1.75} />
                 {unread > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 bg-lost text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] grid place-items-center px-1">
+                  <span className="absolute -top-0.5 -right-0.5 bg-lost text-white text-[10px] font-semibold tabular-nums rounded-full min-w-[18px] h-[18px] grid place-items-center px-1">
                     {unread > 99 ? "99+" : unread}
                   </span>
                 )}
               </Link>
-              <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-slate-200">
-                <span className="text-sm text-slate-600">{user.name}</span>
+              <div className="hidden sm:flex items-center gap-3 ml-1">
+                <span className="text-sm font-medium text-slate-700">{user.name}</span>
                 <button
                   className="text-sm text-slate-500 hover:text-slate-800"
                   onClick={() => {
@@ -52,7 +51,7 @@ export default function Navbar() {
             </>
           ) : (
             <>
-              <Link to="/login" className="btn-ghost">Login</Link>
+              <Link to="/login" className="px-3 py-2 text-sm font-medium text-slate-600 transition-colors duration-150 hover:text-slate-900">Log in</Link>
               <Link to="/register" className="btn-primary">Sign up</Link>
             </>
           )}

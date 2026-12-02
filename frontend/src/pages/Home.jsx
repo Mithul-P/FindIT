@@ -3,11 +3,15 @@ import { Link, useNavigate } from "react-router-dom";
 import { api, cap, photoSrc } from "../lib/api";
 import ItemCard from "../components/ItemCard";
 import { useAuth } from "../lib/auth";
+import {
+  ArrowRight, Backpack, BookOpen, Camera, Dumbbell, FileText, Gem, Glasses, GlassWater, IdCard, KeyRound,
+  Laptop, MapPin, MessagesSquare, Package, PawPrint, Search, ScanSearch, Shirt, Smartphone, Umbrella, Wallet, Watch,
+} from "lucide-react";
 
 const CATEGORY_ICONS = {
-  phone: "📱", electronics: "💻", wallet: "👛", keys: "🔑", bag: "🎒", id: "🪪", documents: "📄",
-  jewellery: "💍", jewelry: "💍", clothing: "🧥", books: "📚", bottle: "🧴", sports: "⚽",
-  accessories: "🕶️", glasses: "👓", umbrella: "☂️", watch: "⌚", other: "📦",
+  phone: Smartphone, electronics: Laptop, wallet: Wallet, keys: KeyRound, bag: Backpack, id: IdCard, documents: FileText,
+  jewellery: Gem, jewelry: Gem, clothing: Shirt, books: BookOpen, bottle: GlassWater, sports: Dumbbell,
+  accessories: Glasses, glasses: Glasses, umbrella: Umbrella, watch: Watch, pet: PawPrint, other: Package,
 };
 
 // Counts up from 0 to `value` once it scrolls into view.
@@ -16,6 +20,7 @@ function CountUp({ value }) {
   const ref = useRef(null);
   useEffect(() => {
     if (value == null) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { setN(value); return; }
     let raf;
     const start = () => {
       const t0 = performance.now();
@@ -41,12 +46,12 @@ function FloatCard({ item, type, className }) {
   return (
     <div className={`float-card ${className}`}>
       <div className="float-card-photo">
-        {url ? <img src={photoSrc(url)} alt="" /> : <span className="text-3xl">{type === "lost" ? "🔍" : "📦"}</span>}
+        {url ? <img src={photoSrc(url)} alt="" /> : type === "lost" ? <Search className="w-6 h-6" strokeWidth={1.5} /> : <Package className="w-6 h-6" strokeWidth={1.5} />}
       </div>
       <div className="min-w-0">
-        <div className={`badge ${type === "lost" ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-700"}`}>{type}</div>
+        <div className={`badge ${type === "lost" ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-700"}`}>{type === "lost" ? "Lost" : "Found"}</div>
         <div className="float-card-title">{item?.title || (type === "lost" ? "Black backpack" : "Backpack, Canteen")}</div>
-        <div className="float-card-meta">📍 {item?.campus_location || item?.location_text || "Campus"}</div>
+        <div className="float-card-meta"><MapPin className="w-3 h-3 shrink-0" />{item?.campus_location || item?.location_text || "Campus"}</div>
       </div>
     </div>
   );
@@ -81,36 +86,28 @@ export default function Home() {
     <div className="home space-y-20">
       {/* ---------- Hero ---------- */}
       <section className="hero">
-        <div className="hero-bg" aria-hidden="true">
-          <span className="hero-orb hero-orb-1" />
-          <span className="hero-orb hero-orb-2" />
-          <span className="hero-orb hero-orb-3" />
-          <span className="hero-grid" />
-        </div>
-        <div className="relative z-10 grid lg:grid-cols-[1.1fr_1fr] gap-12 items-center">
+        <div className="relative z-10 grid lg:grid-cols-[1.2fr_1fr] gap-12 items-center">
           <div className="reveal">
-            <span className="eyebrow"><span className="eyebrow-dot" /> Campus lost &amp; found, matched by AI</span>
             <h1 className="hero-title">
               Lost it? <span className="hero-accent">Find it.</span>
-              <br />Found it? <span className="hero-accent-2">Return it.</span>
+              <br />Found it? Return it.
             </h1>
             <p className="hero-sub">
               Post a photo and a few details. FindIt compares every lost report with every found item by look, colour,
               brand, time and place, then connects the two of you in a private chat.
             </p>
             <form className="hero-search" onSubmit={(e) => { e.preventDefault(); nav(`/browse?q=${encodeURIComponent(q)}`); }}>
-              <svg className="w-5 h-5 opacity-60 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" strokeLinecap="round" /></svg>
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search “blue water bottle”, “library”, “keys”…" />
+              <Search className="w-5 h-5 text-slate-400 shrink-0" strokeWidth={1.75} />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search items or places" aria-label="Search items" />
               <button className="btn-primary">Search</button>
             </form>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link to={user ? "/post?type=lost" : "/register"} className="hero-btn-lost">I lost something</Link>
               <Link to={user ? "/post?type=found" : "/register"} className="hero-btn-found">I found something</Link>
-              <Link to="/browse" className="hero-btn-browse">Browse all →</Link>
             </div>
             {health && (
               <p className="hero-meta">
-                <span className="eyebrow-dot" /> Matching engine online · {health.embedder === "clip" ? "CLIP ViT-B/32" : "colour + keyword"}
+                <span className="live-dot" /> Matching engine online · {health.embedder === "clip" ? "CLIP ViT-B/32" : "colour + keyword"}
               </p>
             )}
           </div>
@@ -131,7 +128,7 @@ export default function Home() {
                 <div className="match-pill-sub">colour · brand · place</div>
               </div>
             </div>
-            <div className="chat-bubble">“Is there a sticker on the front?” 💬</div>
+            <div className="chat-bubble">“Is there a sticker on the front?”</div>
           </div>
         </div>
       </section>
@@ -139,13 +136,12 @@ export default function Home() {
       {/* ---------- Stats ---------- */}
       <section className="stats reveal">
         {[
-          ["Open lost reports", stats.lost, "🔍"],
-          ["Found items waiting", stats.found, "📦"],
-          ["Reunited with owners", stats.resolved, "🤝"],
-          ["Categories tracked", cats.length || null, "🗂️"],
-        ].map(([label, v, icon]) => (
+          ["Open lost reports", stats.lost],
+          ["Found items waiting", stats.found],
+          ["Reunited with owners", stats.resolved],
+          ["Categories tracked", cats.length || null],
+        ].map(([label, v]) => (
           <div key={label} className="stat">
-            <span className="stat-icon">{icon}</span>
             <div className="stat-value"><CountUp value={v} /></div>
             <div className="stat-label">{label}</div>
           </div>
@@ -156,19 +152,16 @@ export default function Home() {
       <section>
         <div className="section-head">
           <span className="eyebrow">How it works</span>
-          <h2 className="section-title">From “oh no” to “got it” in three steps</h2>
+          <h2 className="section-title">How a lost item gets back to its owner</h2>
         </div>
         <div className="steps">
           {[
-            ["📸", "Post", "Describe the item: what it is, its colour, brand, marks, when and where. Add up to 3 photos."],
-            ["🧠", "Match", "Image AI scores every lost↔found pair on looks and details. You see the top 5 with a % score."],
-            ["🤝", "Connect", "Chat inside the match, prove it with a private serial or marks, accept the claim and meet up."],
-          ].map(([icon, t, d], i) => (
+            [Camera, "Post", "Describe the item: what it is, its colour, brand, marks, when and where. Add up to 3 photos."],
+            [ScanSearch, "Match", "Every lost report is scored against every found item on looks, colour, brand, date and place. You see the top 5 with a % score."],
+            [MessagesSquare, "Connect", "Chat inside the match, prove it with a private serial or marks, accept the claim and meet up."],
+          ].map(([Icon, t, d], i) => (
             <div key={t} className={`step card reveal reveal-${i + 1}`}>
-              <div className="step-top">
-                <span className="step-icon">{icon}</span>
-                <span className="step-index">0{i + 1}</span>
-              </div>
+              <span className="step-icon"><Icon className="w-5 h-5" strokeWidth={1.75} /></span>
               <h3 className="step-title">{t}</h3>
               <p className="step-text">{d}</p>
             </div>
@@ -180,16 +173,18 @@ export default function Home() {
       {cats.length > 0 && (
         <section>
           <div className="section-head">
-            <span className="eyebrow">Browse by category</span>
-            <h2 className="section-title">What are you looking for?</h2>
+            <h2 className="section-title">Browse by category</h2>
           </div>
           <div className="cat-grid">
-            {cats.map((c) => (
+            {cats.map((c) => {
+              const Icon = CATEGORY_ICONS[c] || Package;
+              return (
               <Link key={c} to={`/browse?category=${c}`} className="cat-tile">
-                <span className="cat-icon">{CATEGORY_ICONS[c] || "📦"}</span>
+                <Icon className="cat-icon" />
                 <span className="cat-name">{cap(c)}</span>
               </Link>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}
@@ -197,10 +192,7 @@ export default function Home() {
       {/* ---------- Recent items ---------- */}
       <section>
         <div className="section-head flex-row items-end justify-between flex-wrap gap-4">
-          <div>
-            <span className="eyebrow">Live feed</span>
-            <h2 className="section-title">Recently posted</h2>
-          </div>
+          <h2 className="section-title">Recently posted</h2>
           <div className="flex items-center gap-3">
             <div className="seg">
               <button className={tab === "lost" ? "seg-on" : ""} onClick={() => setTab("lost")}>Lost</button>
@@ -227,7 +219,7 @@ export default function Home() {
             <h2 className="cta-title">Found something on campus?</h2>
             <p className="cta-sub">It takes a minute to post, and someone is probably looking for it right now.</p>
           </div>
-          <Link to={user ? "/post?type=found" : "/register"} className="hero-btn-lost shrink-0">Post a found item →</Link>
+          <Link to={user ? "/post?type=found" : "/register"} className="hero-btn-lost shrink-0">Post a found item <ArrowRight className="icon" /></Link>
         </div>
       </section>
     </div>

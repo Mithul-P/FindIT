@@ -5,6 +5,7 @@ import { useAuth } from "../lib/auth";
 import { StatusBadge, TypeBadge } from "../components/ItemCard";
 import MatchRow from "../components/MatchRow";
 import LocationMap from "../components/LocationMap";
+import { Search } from "lucide-react";
 
 export default function ItemDetail() {
   const { id } = useParams();
@@ -76,7 +77,7 @@ export default function ItemDetail() {
             <StatusBadge status={item.status} />
             <span className="text-xs text-slate-500">Posted {fmtDateTime(item.created_at)} by {item.owner.name}</span>
           </div>
-          <h1 className="text-2xl font-bold">{item.title}</h1>
+          <h1 className="text-2xl font-semibold">{item.title}</h1>
           {item.description && <p className="text-slate-700 whitespace-pre-line">{item.description}</p>}
           <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm pt-2">
             <Row k="Kind of item" v={cap(item.category)} />
@@ -101,10 +102,10 @@ export default function ItemDetail() {
 
       <aside className="lg:col-span-2 space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">Possible matches</h2>
+          <h2 className="text-lg font-semibold">Possible matches</h2>
           {user && (
             <button className="btn-primary text-sm" onClick={rerun} disabled={busy || item.status !== "open"}>
-              {busy ? "Matching…" : "🔍 Find matches"}
+              {busy ? "Matching…" : <><Search className="icon" /> Find matches</>}
             </button>
           )}
         </div>
