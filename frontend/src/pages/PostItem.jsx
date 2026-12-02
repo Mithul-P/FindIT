@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, cap, photoSrc } from "../lib/api";
 import LocationMap from "../components/LocationMap";
+import { X } from "lucide-react";
 import { compressImage } from "../lib/image.js";
 
 // Named places on your campus — edit this list freely (used as suggestions).
@@ -79,7 +80,7 @@ export default function PostItem() {
 
   return (
     <form onSubmit={submit} className="max-w-3xl mx-auto space-y-6">
-      <h1 className="text-2xl font-bold">{id ? "Edit post" : "Post an item"}</h1>
+      <h1 className="text-2xl font-semibold">{id ? "Edit post" : "Post an item"}</h1>
 
       <div className="flex rounded-xl bg-slate-100 p-1 w-fit">
         {["lost", "found"].map((t) => (
@@ -188,7 +189,7 @@ function Thumb({ src, onRemove }) {
   return (
     <div className="relative w-28 h-28">
       <img src={src} className="w-full h-full object-cover rounded-xl border border-slate-200" alt="" />
-      <button type="button" onClick={onRemove} className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-slate-800 text-white text-xs">✕</button>
+      <button type="button" onClick={onRemove} className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-slate-800 text-white grid place-items-center" aria-label="Remove photo"><X className="w-3.5 h-3.5" /></button>
     </div>
   );
 }

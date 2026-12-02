@@ -28,7 +28,7 @@ export default function MatchRow({ match, showLink = true }) {
           {match.claim_status && <span className="badge bg-brand-100 text-brand-700">claim {match.claim_status}</span>}
         </div>
         <div className="text-xs text-slate-500 mt-0.5">
-          {cap(other.category)} · {fmtDate(other.event_date)} · 📍 {other.campus_location || other.location_text || "—"}
+          {cap(other.category)} · {fmtDate(other.event_date)} · {other.campus_location || other.location_text || "—"}
         </div>
         <div className="mt-2"><ScoreBar score={match.score} /></div>
         <div className="mt-2 flex flex-wrap gap-1">
@@ -41,7 +41,7 @@ export default function MatchRow({ match, showLink = true }) {
         {showLink && (
           <div className="mt-2">
             <Link to={`/matches/${match.id}`} className="text-sm text-brand-600 font-medium hover:underline">
-              Open thread → message / claim
+              Open thread to message or claim
             </Link>
           </div>
         )}

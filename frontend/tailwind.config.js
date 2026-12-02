@@ -27,10 +27,11 @@ export default {
         display: ["var(--font-display)", "var(--font-body)", "ui-sans-serif", "sans-serif"],
       },
       borderRadius: {
-        lg: "calc(var(--radius) * 0.5rem)",
-        xl: "calc(var(--radius) * 0.75rem)",
-        "2xl": "calc(var(--radius) * 1rem)",
-        "3xl": "calc(var(--radius) * 1.5rem)",
+        // controls 8-10, cards 14, panels 20 (unslop radius scale)
+        lg: "8px",
+        xl: "10px",
+        "2xl": "14px",
+        "3xl": "20px",
       },
     },
   },

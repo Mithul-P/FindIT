@@ -1,10 +1,11 @@
 import { Link } from "react-router-dom";
+import { MapPin } from "lucide-react";
 import { cap, fmtDate, pct, photoSrc } from "../lib/api";
 
 export function TypeBadge({ type }) {
   return (
     <span className={`badge ${type === "lost" ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-700"}`}>
-      {type.toUpperCase()}
+      {cap(type)}
     </span>
   );
 }
@@ -22,7 +23,7 @@ export function ScoreBar({ score, small }) {
       <div className={`flex-1 bg-slate-200 rounded-full overflow-hidden ${small ? "h-1.5" : "h-2"}`}>
         <div className={`${colour} h-full rounded-full`} style={{ width: `${p}%` }} />
       </div>
-      <span className="font-semibold tabular-nums w-10 text-right">{p}%</span>
+      <span className="font-medium tabular-nums w-10 text-right">{p}%</span>
     </div>
   );
 }
@@ -45,7 +46,7 @@ export default function ItemCard({ item, showMatch = true }) {
   return (
     <Link to={`/items/${item.id}`} className="card item-card overflow-hidden group flex flex-col h-full">
       <div className="item-photo relative overflow-hidden">
-        <Photo item={item} className="w-full h-48 group-hover:scale-105 transition duration-500" />
+        <Photo item={item} className="w-full h-48" />
         <div className="item-photo-shade" />
         <div className="absolute top-3 left-3 flex gap-1">
           <TypeBadge type={item.type} />
@@ -60,7 +61,7 @@ export default function ItemCard({ item, showMatch = true }) {
             <span>{best}</span>
           </div>
         )}
-        <div className="item-place">📍 {item.campus_location || item.location_text || "Location not given"}</div>
+        <div className="item-place"><MapPin className="w-3 h-3 shrink-0" />{item.campus_location || item.location_text || "Location not given"}</div>
       </div>
       <div className="p-4 flex-1 flex flex-col gap-1">
         <div className="item-title line-clamp-1">{item.title}</div>
