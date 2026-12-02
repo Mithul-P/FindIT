@@ -9,7 +9,7 @@ import ItemDetail from "./pages/ItemDetail";
 import PostItem from "./pages/PostItem";
 import MatchThread from "./pages/MatchThread";
 import Admin from "./pages/Admin";
-import { Login, Register } from "./pages/Auth";
+import { ForgotPassword, Login, Register, ResetPassword, VerifyEmail } from "./pages/Auth";
 import { MyItems, MyMatches, Notifications } from "./pages/Mine";
 
 function Private({ children, admin = false }) {
@@ -39,6 +39,9 @@ export default function App() {
             <Route path="/items/:id" element={<ItemDetail />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/verify-email" element={<VerifyEmail />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/post" element={<Private><PostItem /></Private>} />
             <Route path="/items/:id/edit" element={<Private><PostItem /></Private>} />
             <Route path="/my" element={<Private><MyItems /></Private>} />

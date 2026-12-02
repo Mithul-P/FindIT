@@ -9,6 +9,7 @@ import threading
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from sqlalchemy import inspect, text
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import auth, config, models
@@ -51,6 +52,22 @@ def _bootstrap_admin():
         db.close()
 
 
+def _migrate():
+    """Add columns that create_all() can't add to tables that already exist."""
+    cols = {c["name"] for c in inspect(engine).get_columns("users")}
+    if "email_verified" not in cols:
+        default = "1" if engine.dialect.name == "sqlite" else "TRUE"
+        try:
+            with engine.begin() as conn:
+                # Existing accounts count as verified so nobody is locked out.
+                conn.execute(text(f"ALTER TABLE users ADD COLUMN email_verified BOOLEAN NOT NULL DEFAULT {default}"))
+            log.info("Added users.email_verified")
+        except Exception:
+            # Another instance may have added it at the same moment.
+            if "email_verified" not in {c["name"] for c in inspect(engine).get_columns("users")}:
+                raise
+
+
 _ready = False
 _ready_lock = threading.Lock()
 
@@ -68,6 +85,7 @@ def ensure_ready():
         if _ready:
             return
         Base.metadata.create_all(bind=engine)
+        _migrate()
         _bootstrap_admin()
         _ready = True
 
@@ -103,4 +121,6 @@ def health():
     emb = get_embedder()
     return {"status": "ok", "embedder": emb.name, "device": emb.device, "cross_modal": emb.cross_modal,
             # True when an admin account is set up from ADMIN_EMAIL / ADMIN_PASSWORD (no secrets exposed).
-            "admin_configured": not (config.PRODUCTION and config.ADMIN_PASSWORD_IS_WEAK)}
+            "admin_configured": not (config.PRODUCTION and config.ADMIN_PASSWORD_IS_WEAK),
+            # Which email sender is active (resend | smtp | console | none); no secrets exposed.
+            "email": config.EMAIL_BACKEND, "email_verification": config.REQUIRE_EMAIL_VERIFICATION}

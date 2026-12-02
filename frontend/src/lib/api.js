@@ -39,6 +39,10 @@ export const api = {
   register: (b) => request("/api/auth/register", { method: "POST", body: b, auth: false }),
   login: (b) => request("/api/auth/login", { method: "POST", body: b, auth: false }),
   me: () => request("/api/auth/me"),
+  verifyEmail: (email, code) => request("/api/auth/verify-email", { method: "POST", body: { email, code }, auth: false }),
+  resendCode: (email) => request("/api/auth/resend-code", { method: "POST", body: { email }, auth: false }),
+  forgotPassword: (email) => request("/api/auth/forgot-password", { method: "POST", body: { email }, auth: false }),
+  resetPassword: (token, password) => request("/api/auth/reset-password", { method: "POST", body: { token, password }, auth: false }),
   // items
   categories: () => request("/api/items/categories", { auth: false }),
   items: (params = {}) => request("/api/items?" + new URLSearchParams(params)),

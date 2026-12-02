@@ -31,6 +31,7 @@ class UserOut(BaseModel):
     email: EmailStr
     phone: Optional[str] = None
     is_admin: bool
+    email_verified: bool = True
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -48,6 +49,30 @@ class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserOut
+
+
+class AuthResponse(BaseModel):
+    """Login / sign-up result: either a token, or a request to enter the emailed code."""
+    access_token: Optional[str] = None
+    token_type: str = "bearer"
+    user: Optional[UserOut] = None
+    verification_required: bool = False
+    email: Optional[str] = None
+    email_sent: bool = False
+
+
+class EmailIn(BaseModel):
+    email: EmailStr
+
+
+class VerifyEmailIn(BaseModel):
+    email: EmailStr
+    code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
+
+
+class ResetPasswordIn(BaseModel):
+    token: str = Field(min_length=20, max_length=200)
+    password: str = Field(min_length=6, max_length=128)
 
 
 # --- Items -----------------------------------------------------------------

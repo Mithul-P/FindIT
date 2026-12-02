@@ -34,18 +34,19 @@ export function AuthProvider({ children }) {
     return () => clearInterval(t);
   }, [user, refreshUnread]);
 
-  const login = async (creds) => {
-    const r = await api.login(creds);
-    setToken(r.access_token);
-    setUser(r.user);
-    return r.user;
+  // Login, sign-up, email verification and password reset all answer with either
+  // a token (signed in) or { verification_required, email } (enter the emailed code).
+  const accept = (r) => {
+    if (r.access_token) {
+      setToken(r.access_token);
+      setUser(r.user);
+    }
+    return r;
   };
-  const register = async (data) => {
-    const r = await api.register(data);
-    setToken(r.access_token);
-    setUser(r.user);
-    return r.user;
-  };
+  const login = async (creds) => accept(await api.login(creds));
+  const register = async (data) => accept(await api.register(data));
+  const verifyEmail = async (email, code) => accept(await api.verifyEmail(email, code));
+  const resetPassword = async (token, password) => accept(await api.resetPassword(token, password));
   const logout = () => {
     setToken(null);
     setUser(null);
@@ -53,7 +54,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthCtx.Provider value={{ user, loading, login, register, logout, unread, refreshUnread }}>
+    <AuthCtx.Provider value={{ user, loading, login, register, verifyEmail, resetPassword, logout, unread, refreshUnread }}>
       {children}
     </AuthCtx.Provider>
   );

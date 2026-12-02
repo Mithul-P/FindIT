@@ -8,10 +8,12 @@ SQLAlchemy models. One table per concept:
   messages       -> chat messages inside a match thread
   claims         -> "this is mine" requests with verification + owner decision
   notifications  -> in-app notification bell entries
+  email_tokens   -> one-time email verification codes and password reset links
 """
 from datetime import datetime, date
 
 from sqlalchemy import (
+    true,
     Boolean, Date, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text, JSON, UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -36,6 +38,9 @@ class User(Base):
     phone: Mapped[str | None] = mapped_column(String(40))
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Accounts that existed before verification was added are treated as verified
+    # (see main._migrate); new sign-ups start unverified when email is configured.
+    email_verified: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true(), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
     items: Mapped[list["Item"]] = relationship(back_populates="owner")
@@ -151,4 +156,18 @@ class Notification(Base):
     body: Mapped[str] = mapped_column(Text, default="")
     link: Mapped[str | None] = mapped_column(String(255))  # frontend route to open
     read: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class EmailToken(Base):
+    """A hashed one-time secret sent by email: a 6-digit sign-up code or a reset link."""
+    __tablename__ = "email_tokens"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    purpose: Mapped[str] = mapped_column(String(10), index=True)   # verify | reset
+    token_hash: Mapped[str] = mapped_column(String(64), index=True)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)     # wrong guesses (codes only)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)

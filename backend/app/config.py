@@ -84,3 +84,32 @@ ADMIN_PASSWORD = _env("ADMIN_PASSWORD", "admin123").strip()
 # Never create an admin with a known password in production.
 ADMIN_PASSWORD_IS_WEAK = ADMIN_PASSWORD in ("admin123", "") or len(ADMIN_PASSWORD) < 10
 ADMIN_NAME = _env("ADMIN_NAME", "Site Admin")
+
+# --- Email (verification codes + password reset links) ---------------------
+# Pick ONE way to send email:
+#   Gmail / any SMTP:  SMTP_HOST=smtp.gmail.com SMTP_PORT=587 SMTP_USER=you@gmail.com
+#                      SMTP_PASSWORD=<16-char Google app password>
+#   Resend (HTTP API): RESEND_API_KEY=re_...  (needs a verified domain to email anyone
+#                      other than your own Resend account address)
+# EMAIL_FROM is the sender, e.g. "FindIt <you@gmail.com>". Defaults to SMTP_USER.
+# Without either, emails are printed to the server log in development, and in
+# production sign-up works without verification (so nobody gets locked out).
+RESEND_API_KEY = _env("RESEND_API_KEY", "").strip()
+SMTP_HOST = _env("SMTP_HOST", "").strip()
+SMTP_PORT = int(_env("SMTP_PORT", "587"))
+SMTP_USER = _env("SMTP_USER", "").strip()
+# Google shows app passwords as "abcd efgh ijkl mnop"; the spaces are not part of it.
+SMTP_PASSWORD = _env("SMTP_PASSWORD", "").replace(" ", "").strip()
+EMAIL_FROM = _env("EMAIL_FROM", "").strip() or (f"FindIt <{SMTP_USER}>" if SMTP_USER else "FindIt <onboarding@resend.dev>")
+EMAIL_BACKEND = "resend" if RESEND_API_KEY else "smtp" if SMTP_HOST else ("none" if PRODUCTION else "console")
+# Verification is on whenever email can actually be delivered (or logged in dev).
+# Set REQUIRE_EMAIL_VERIFICATION=0 to turn it off.
+REQUIRE_EMAIL_VERIFICATION = EMAIL_BACKEND != "none" and _env("REQUIRE_EMAIL_VERIFICATION", "1") == "1"
+VERIFY_CODE_MINUTES = int(_env("VERIFY_CODE_MINUTES", "15"))
+RESET_LINK_MINUTES = int(_env("RESET_LINK_MINUTES", "30"))
+EMAIL_RESEND_COOLDOWN_SECONDS = int(_env("EMAIL_RESEND_COOLDOWN_SECONDS", "60"))
+# Public address of the site, used in password reset links. On Vercel the
+# production domain is detected automatically.
+APP_URL = (_env("APP_URL", "").strip()
+           or (f"https://{os.getenv('VERCEL_PROJECT_PRODUCTION_URL')}" if os.getenv("VERCEL_PROJECT_PRODUCTION_URL") else "")
+           or "http://localhost:5173").rstrip("/")
