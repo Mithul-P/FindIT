@@ -166,7 +166,7 @@ sequenceDiagram
 * Model: `ViT-B-32`, weights `openai` (configurable via `CLIP_MODEL` / `CLIP_PRETRAINED`). Runs on **CUDA automatically if available**, otherwise CPU (~0.1 s per image on a laptop CPU).
 * Weights download once (~350 MB) into the open_clip/torch cache and are then fully **offline**.
 
-**Without PyTorch (`ClipOnnxEmbedder`)** — the same CLIP model in 8-bit ONNX form, about 155 MB. It is the default on Vercel. To use it locally: `cd backend && python download_model.py`, then set `EMBEDDER=clip-onnx`. On photos of 30 everyday objects it picked the right one out of 30 about 91% of the time, the same as the full model, against 38% for the colour fallback.
+**Without PyTorch (`ClipOnnxEmbedder`)** — the same CLIP model in 8-bit ONNX form, about 155 MB. It is the default on Vercel. To use it locally: `cd backend && python download_model.py`, then set `EMBEDDER=clip-onnx`. On 154 photos of 29 everyday objects it picked the right one out of 29 about 90% of the time, the same as the full model, against 37% for the colour fallback.
 
 **Fallback (`SimpleEmbedder`)** — if PyTorch/open_clip aren't installed or the weights can't be downloaded, the server logs a warning and switches to a lightweight embedder: 8×8×8 HSV colour histogram for images and hashed bag-of-words for text. Everything still works (the demo runs this way in restricted networks); matches are just less accurate and image↔text comparison isn't available. Force it with `EMBEDDER=simple`. The active embedder is shown on the home page, `/api/health`, and the admin overview.
 
@@ -217,7 +217,7 @@ lost-and-found/
 ├── backend/
 │   ├── Dockerfile
 │   ├── requirements.txt
-│   ├── seed.py                demo users + 12 items with generated photos, runs matcher
+│   ├── seed.py                demo users + 12 items with real photos (demo_photos/), runs matcher
 │   └── app/
 │       ├── main.py            FastAPI app, CORS, static files, startup (creates tables, admin, loads model)
 │       ├── config.py          every setting, read from env / .env

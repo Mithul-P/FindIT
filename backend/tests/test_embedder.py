@@ -1,6 +1,8 @@
+from pathlib import Path
+
 import numpy as np
 import pytest
-from PIL import Image, ImageDraw
+from PIL import Image
 
 from app import config, models
 from app.services import embedder
@@ -10,16 +12,8 @@ needs_model = pytest.mark.skipif(not (config.MODEL_DIR / "vision.onnx").exists()
                                  reason="run `python download_model.py` first")
 
 
-def _shape(kind, bg):
-    img = Image.new("RGB", (400, 300), bg)
-    d = ImageDraw.Draw(img)
-    if kind == "umbrella":
-        d.pieslice((60, 40, 340, 320), 180, 360, fill="red")
-        d.rectangle((197, 180, 203, 280), fill="black")
-    else:
-        d.rounded_rectangle((150, 20, 250, 280), 20, fill="red")
-        d.rounded_rectangle((158, 40, 242, 260), 8, fill="black")
-    return img
+def _photo(name):
+    return Image.open(Path(__file__).resolve().parent.parent / "demo_photos" / f"{name}.jpg")
 
 
 def test_caption_leaves_out_colours():
@@ -34,20 +28,21 @@ def test_falls_back_to_simple_when_the_model_is_missing(monkeypatch, tmp_path):
 
 
 @needs_model
-def test_photos_match_by_content_not_colour():
+@pytest.mark.parametrize("item", ["red-backpack", "dog-backpack", "sunglasses", "grey-cat", "sneaker"])
+def test_lost_photo_is_closest_to_the_same_item_found(item):
     emb = ClipOnnxEmbedder()
-    a, b = emb.embed_image(_shape("umbrella", "white")), emb.embed_image(_shape("umbrella", "lightblue"))
-    phone = emb.embed_image(_shape("phone", "white"))
-    assert a.shape == (512,) and np.isclose(np.linalg.norm(a), 1, atol=1e-5)
-    assert a @ b > a @ phone
+    lost = emb.embed_image(_photo(f"{item}-lost"))
+    assert lost.shape == (512,) and np.isclose(np.linalg.norm(lost), 1, atol=1e-5)
+    found = ["red-backpack", "dog-backpack", "sunglasses", "grey-cat", "sneaker", "teddy-bear"]
+    assert max(found, key=lambda f: lost @ emb.embed_image(_photo(f"{f}-found"))) == item
 
 
 @needs_model
 def test_text_finds_the_right_photo():
     emb = ClipOnnxEmbedder()
-    photo = emb.embed_image(_shape("umbrella", "white"))
+    photo = emb.embed_image(_photo("sunglasses-found"))
     item = lambda t: emb.embed_text(emb.item_text(models.Item(title=t, category="other")))
-    assert photo @ item("Umbrella") > photo @ item("Passport")
+    assert photo @ item("Sunglasses") > photo @ item("Passport")
 
 
 @needs_model

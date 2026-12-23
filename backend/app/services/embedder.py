@@ -127,7 +127,7 @@ class ClipEmbedder:
     image_weight = 0.7
     cross_modal = True
     # Cosine ranges for CLIP ViT-B/32, mapped linearly onto 0..1. Measured on photos
-    # of 30 objects (google/dreambooth) and the demo posts: the low end is where
+    # of 29 objects (google/dreambooth) and the demo posts: the low end is where
     # unrelated items sit, the high end is a clear match.
     calib = {"img_img": (0.60, 0.92), "img_txt": (0.21, 0.29), "txt_txt": (0.84, 0.97)}
 
