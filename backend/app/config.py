@@ -74,6 +74,8 @@ DETAILS_WEIGHT = float(_env("DETAILS_WEIGHT", "0.4"))     # colour, brand, date,
 TOP_K_MATCHES = int(_env("TOP_K_MATCHES", "5"))
 MIN_MATCH_SCORE = float(_env("MIN_MATCH_SCORE", "0.30"))  # below this a pair is not stored
 NOTIFY_MATCH_SCORE = float(_env("NOTIFY_MATCH_SCORE", "0.50"))  # notify owners above this
+# Never alert on date/colour/place alone: the photo or text must also look alike.
+NOTIFY_MIN_SEMANTIC = float(_env("NOTIFY_MIN_SEMANTIC", "0.35"))
 DATE_WINDOW_DAYS = int(_env("DATE_WINDOW_DAYS", "30"))
 DISTANCE_WINDOW_KM = float(_env("DISTANCE_WINDOW_KM", "5"))
 

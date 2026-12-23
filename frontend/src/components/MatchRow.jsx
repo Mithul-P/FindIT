@@ -11,7 +11,8 @@ export default function MatchRow({ match, showLink = true }) {
   const b = match.breakdown || {};
   const d = b.details || {};
   const s = b.semantic || {};
-  const chip = (label, v) => (
+  // A detail only one post filled in has no score, so it gets no chip.
+  const chip = (label, v) => v != null && (
     <span className={`badge ${v >= 0.75 ? "bg-emerald-100 text-emerald-700" : v >= 0.4 ? "bg-amber-100 text-amber-700" : "bg-slate-100 text-slate-500"}`}>
       {label} {Math.round(v * 100)}%
     </span>
@@ -33,10 +34,10 @@ export default function MatchRow({ match, showLink = true }) {
         <div className="mt-2"><ScoreBar score={match.score} /></div>
         <div className="mt-2 flex flex-wrap gap-1">
           {chip(s.mode === "image-image" ? "Visual" : s.mode === "image-text" ? "Photo↔text" : "Text", match.semantic_score)}
-          {chip("Colour", d.colour ?? 0.5)}
-          {chip("Brand", d.brand ?? 0.5)}
-          {chip("Date", d.date ?? 0.5)}
-          {chip("Location", d.location ?? 0.5)}
+          {chip("Colour", d.colour)}
+          {chip("Brand", d.brand)}
+          {chip("Date", d.date)}
+          {chip("Location", d.location)}
         </div>
         {showLink && (
           <div className="mt-2">

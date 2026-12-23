@@ -27,6 +27,8 @@ Both expose:
     cross_modal                -> can image and text vectors be compared?
     embed_image(PIL.Image)     -> np.ndarray (unit length)
     embed_text(str)            -> np.ndarray (unit length)
+    image_weight               -> share of the photo comparison in the semantic score
+    item_text(item)            -> the text this embedder wants for a post
     calib                      -> {"img_img": (lo, hi), "img_txt": (lo, hi), "txt_txt": (lo, hi)}
                                   raw cosine ranges that are mapped to 0..1
 """
@@ -45,6 +47,8 @@ from .. import config
 log = logging.getLogger("findit.embedder")
 
 DIM = 512
+COLOUR_WORDS = frozenset(
+    "black white grey gray silver brown red blue green yellow pink purple orange gold navy beige maroon".split())
 
 
 def _unit(v: np.ndarray) -> np.ndarray:
@@ -57,12 +61,21 @@ def _unit(v: np.ndarray) -> np.ndarray:
 class SimpleEmbedder:
     name = "simple"
     # Bump when embed_image/embed_text change, so stored vectors get recomputed.
-    version = "simple-v2"
+    version = "simple-v3"
     device = "cpu"
     cross_modal = False
-    calib = {"img_img": (0.35, 0.95), "img_txt": (0.0, 1.0), "txt_txt": (0.05, 0.75)}
+    # A colour histogram can't tell an umbrella from a backpack, so the photo is
+    # only a hint here and the words decide.
+    image_weight = 0.25
+    calib = {"img_img": (0.35, 0.95), "img_txt": (0.0, 1.0), "txt_txt": (0.0, 0.5)}
 
     _token_re = re.compile(r"[a-z0-9]+")
+    # Words that say nothing about WHICH item it is. Colours are left out because
+    # details_score already compares them.
+    _stopwords = frozenset(
+        "a an and any are at been by for found from had has have he her his i if in inside is it its left lost me my "
+        "near of on or our out please s she some someone that the their there they this to was were when while with".split()
+    ) | COLOUR_WORDS
     _size = 128
     _yy, _xx = np.mgrid[0:_size, 0:_size]
     # Centre-weighted: the item is usually in the middle of the photo, the
@@ -84,19 +97,30 @@ class SimpleEmbedder:
 
     def embed_text(self, text: str) -> np.ndarray:
         vec = np.zeros(DIM, dtype=np.float32)
-        tokens = self._token_re.findall((text or "").lower())
+        tokens = [self._stem(t) for t in self._token_re.findall((text or "").lower()) if t not in self._stopwords]
         # unigrams + bigrams, hashed into 512 buckets
         grams = tokens + [f"{a}_{b}" for a, b in zip(tokens, tokens[1:])]
-        for g in grams:
+        for g in set(grams):
             idx = int(hashlib.md5(g.encode()).hexdigest(), 16) % DIM
             vec[idx] += 1.0
         return _unit(np.sqrt(vec))
+
+    @staticmethod
+    def _stem(t: str) -> str:
+        """keys -> key, so singular and plural match."""
+        return t[:-1] if len(t) > 3 and t.endswith("s") and not t.endswith("ss") else t
+
+    @staticmethod
+    def item_text(item) -> str:
+        # Category, colour and brand are scored on their own in matching.py.
+        return " ".join(filter(None, (item.title, item.description, item.marks)))
 
 
 # ---------------------------------------------------------------------------
 class ClipEmbedder:
     name = "clip"
     version = "clip"
+    image_weight = 0.7
     cross_modal = True
     # Typical cosine ranges for CLIP ViT-B/32; mapped linearly onto 0..1.
     calib = {"img_img": (0.50, 0.95), "img_txt": (0.16, 0.34), "txt_txt": (0.60, 0.98)}
@@ -133,6 +157,10 @@ class ClipEmbedder:
             feats = self._model.encode_text(tok)
             feats = feats / feats.norm(dim=-1, keepdim=True)
         return _unit(feats[0].float().cpu().numpy())
+
+    @staticmethod
+    def item_text(item) -> str:
+        return item_text(item.title, item.category, item.description, item.colour, item.brand, item.marks)
 
 
 # ---------------------------------------------------------------------------

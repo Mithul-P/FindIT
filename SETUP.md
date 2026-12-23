@@ -171,27 +171,29 @@ sequenceDiagram
 ### 4.2 Scoring (`backend/app/services/matching.py`)
 
 ```
-score = 0.6 × semantic + 0.4 × details          (weights in .env)
+score = weighted mean of semantic (0.6) and details (0.4)          (weights in .env)
 ```
 
 **semantic** (0–1):
 
-* both have photos → `0.7 × image↔image + 0.3 × text↔text`
+* both have photos → `0.7 × image↔image + 0.3 × text↔text` (`0.25 / 0.75` with the simple embedder, whose photo comparison is only colour)
 * one has photos → `0.6 × image↔text + 0.4 × text↔text`
 * no photos → `text↔text`
 
-**details** = mean of four signals (each 0–1):
+**details** = mean of up to four signals (each 0–1). Signals missing from either post are skipped, and the details weight shrinks to match:
 
 | Signal | Rule |
 |---|---|
-| Colour | same colour word → 1 · different → 0 · missing on either side → 0.5 |
-| Brand / model | identical → 1 · share a word (e.g. "Apple" vs "Apple iPhone 13") → 0.5 · different → 0 · missing → 0.5 |
+| Colour | same colour word → 1 · different → 0 · missing on either side → skipped (colour is read from the title if the field is blank) |
+| Brand / model | identical → 1 · share a word (e.g. "Apple" vs "Apple iPhone 13") → 0.5 · different → 0 · missing → skipped |
 | Date | `1 − gap_days / 30`; a *found* date more than 2 days **before** the *lost* date → 0 |
-| Location | both pinned → `1 − km / 5` (haversine) · else word overlap of campus place / location text · nothing → 0.5 |
+| Location | both pinned → `1 − km / 5` (haversine) · else word overlap of campus place / location text · nothing → skipped |
 
-**Hard filter:** categories must match (unless one is "other"). Only open items are candidates. Pairs below `MIN_MATCH_SCORE` (0.30) are discarded; the top `TOP_K_MATCHES` (5) are saved to the `matches` table with the full breakdown so the UI can show *why* it matched. New matches above `NOTIFY_MATCH_SCORE` (0.50) notify both owners.
+**Hard filter:** categories must match (unless one is "other"), and your own posts are never matched with each other. Only open items are candidates. Pairs below `MIN_MATCH_SCORE` (0.30) are discarded; the top `TOP_K_MATCHES` (5) are saved to the `matches` table with the full breakdown so the UI can show *why* it matched. New matches above `NOTIFY_MATCH_SCORE` (0.50) notify both owners, as long as the photo/text similarity is at least `NOTIFY_MIN_SEMANTIC` (0.35). Re-running removes pairs that no longer match, unless they have a chat or claim.
 
 Every one of those numbers is an environment variable — tune them in `.env`, then press *Re-run matching for all* in the admin dashboard.
+
+Tests: `cd backend && pip install -r requirements-dev.txt && python -m pytest`.
 
 ### 4.3 Where to go next (ideas)
 
@@ -305,6 +307,7 @@ Auth header: `Authorization: Bearer <token>`
 | `TOP_K_MATCHES` | 5 | matches kept per item |
 | `MIN_MATCH_SCORE` | 0.30 | discard pairs below |
 | `NOTIFY_MATCH_SCORE` | 0.50 | notify owners above |
+| `NOTIFY_MIN_SEMANTIC` | 0.35 | …and only if photo/text similarity is at least this |
 | `DATE_WINDOW_DAYS` | 30 | date signal window |
 | `DISTANCE_WINDOW_KM` | 5 | distance signal window |
 | `MAX_PHOTOS_PER_ITEM` / `MAX_UPLOAD_MB` | 3 / 8 | upload limits |
