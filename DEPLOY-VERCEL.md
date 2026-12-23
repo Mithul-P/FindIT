@@ -10,10 +10,11 @@ Everything runs in **one Vercel project**:
 
 Photos are stored in the database, because Vercel functions have no permanent disk.
 
-**Matching on Vercel uses the lightweight matcher** (colour histogram + keywords), because PyTorch/CLIP
-is too large for a Vercel function. Matching still uses colour, brand, date and location, but it can't
-compare photos with text descriptions. For full CLIP matching, use the Docker setup in `SETUP.md` on a
-machine with about 2 GB of RAM.
+**Matching on Vercel uses CLIP** in a compact 8-bit form (ONNX, about 155 MB), so photos are compared by what
+is in them and with text-only posts. The build downloads the model with `backend/download_model.py`; the whole
+function is about 385 MB, under Vercel's 500 MB limit for Python. If the model can't be loaded, matching falls
+back to colours and keywords; `/api/health` shows `"embedder": "clip"` when it's working. Don't set `EMBEDDER`
+in Vercel unless you want to force another matcher.
 
 ## Steps (about 10 minutes, all free on the Hobby plan)
 
@@ -44,7 +45,8 @@ machine with about 2 GB of RAM.
   the Neon database (copy `DATABASE_URL` from Vercel):
   ```bash
   cd backend && pip install -r ../requirements.txt
-  DATABASE_URL="postgres://…" EMBEDDER=simple python seed.py
+  python download_model.py
+  DATABASE_URL="postgres://…" EMBEDDER=clip-onnx python seed.py
   ```
   This also creates demo users with the public password `password123`, so only do it for a demo.
 * **Your campus.** Change `DEFAULT_CENTER` in `frontend/src/components/LocationMap.jsx` and

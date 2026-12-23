@@ -58,11 +58,13 @@ MAX_UPLOAD_MB = int(_env("MAX_UPLOAD_MB", "8"))
 ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
 
 # --- Machine learning ------------------------------------------------------
-# EMBEDDER = "clip"   -> OpenAI CLIP ViT-B/32 through open_clip (default)
-# EMBEDDER = "simple" -> lightweight colour-histogram + hashed-text fallback
+# EMBEDDER = "clip"      -> OpenAI CLIP ViT-B/32 through open_clip (default)
+# EMBEDDER = "clip-onnx" -> the same model in 8-bit ONNX form, without PyTorch
+#                           (run download_model.py first; default on Vercel)
+# EMBEDDER = "simple"    -> lightweight colour-histogram + hashed-text fallback
 #                        (used automatically if CLIP cannot be loaded)
-# Vercel functions cannot fit PyTorch + CLIP, so "simple" is the default there.
-EMBEDDER = _env("EMBEDDER", "simple" if ON_VERCEL else "clip").lower()
+EMBEDDER = _env("EMBEDDER", "clip-onnx" if ON_VERCEL else "clip").lower()
+MODEL_DIR = _here / "models"
 CLIP_MODEL = _env("CLIP_MODEL", "ViT-B-32")
 CLIP_PRETRAINED = _env("CLIP_PRETRAINED", "openai")
 # "auto" picks CUDA when available, otherwise CPU. Force with "cpu" / "cuda".
@@ -75,7 +77,7 @@ TOP_K_MATCHES = int(_env("TOP_K_MATCHES", "5"))
 MIN_MATCH_SCORE = float(_env("MIN_MATCH_SCORE", "0.30"))  # below this a pair is not stored
 NOTIFY_MATCH_SCORE = float(_env("NOTIFY_MATCH_SCORE", "0.50"))  # notify owners above this
 # Never alert on date/colour/place alone: the photo or text must also look alike.
-NOTIFY_MIN_SEMANTIC = float(_env("NOTIFY_MIN_SEMANTIC", "0.35"))
+NOTIFY_MIN_SEMANTIC = float(_env("NOTIFY_MIN_SEMANTIC", "0.50"))
 DATE_WINDOW_DAYS = int(_env("DATE_WINDOW_DAYS", "30"))
 DISTANCE_WINDOW_KM = float(_env("DISTANCE_WINDOW_KM", "5"))
 

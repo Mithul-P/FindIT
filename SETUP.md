@@ -157,14 +157,16 @@ sequenceDiagram
 
 | Pair | Used when | Raw cosine range → mapped to 0–1 |
 |---|---|---|
-| image ↔ image | both posts have photos | 0.50 – 0.95 |
-| image ↔ text | only one post has photos (the other is text-only) | 0.16 – 0.34 |
-| text ↔ text | always (from the auto-generated caption) | 0.60 – 0.98 |
+| image ↔ image | both posts have photos | 0.60 – 0.92 |
+| image ↔ text | only one post has photos (the other is text-only) | 0.21 – 0.29 |
+| text ↔ text | always (from the auto-generated caption) | 0.84 – 0.97 |
 
-* Text caption is built as `"a photo of a <colour> <brand> <title>, <category>. <description> Marks: <marks>"` — CLIP was trained on captions, so phrasing details like a caption gives noticeably better similarity.
+* Text caption is built as `"a photo of a <brand> <title>, <category>. <description> Marks: <marks>"` — CLIP was trained on captions, so phrasing details like a caption gives noticeably better similarity. Colour words are left out, because they make unrelated items look alike and colour is scored separately.
 * Multiple photos are embedded separately and **averaged** into one vector.
 * Model: `ViT-B-32`, weights `openai` (configurable via `CLIP_MODEL` / `CLIP_PRETRAINED`). Runs on **CUDA automatically if available**, otherwise CPU (~0.1 s per image on a laptop CPU).
 * Weights download once (~350 MB) into the open_clip/torch cache and are then fully **offline**.
+
+**Without PyTorch (`ClipOnnxEmbedder`)** — the same CLIP model in 8-bit ONNX form, about 155 MB. It is the default on Vercel. To use it locally: `cd backend && python download_model.py`, then set `EMBEDDER=clip-onnx`. On photos of 30 everyday objects it picked the right one out of 30 about 91% of the time, the same as the full model, against 38% for the colour fallback.
 
 **Fallback (`SimpleEmbedder`)** — if PyTorch/open_clip aren't installed or the weights can't be downloaded, the server logs a warning and switches to a lightweight embedder: 8×8×8 HSV colour histogram for images and hashed bag-of-words for text. Everything still works (the demo runs this way in restricted networks); matches are just less accurate and image↔text comparison isn't available. Force it with `EMBEDDER=simple`. The active embedder is shown on the home page, `/api/health`, and the admin overview.
 
@@ -189,7 +191,7 @@ score = weighted mean of semantic (0.6) and details (0.4)          (weights in .
 | Date | `1 − gap_days / 30`; a *found* date more than 2 days **before** the *lost* date → 0 |
 | Location | both pinned → `1 − km / 5` (haversine) · else word overlap of campus place / location text · nothing → skipped |
 
-**Hard filter:** categories must match (unless one is "other"), and your own posts are never matched with each other. Only open items are candidates. Pairs below `MIN_MATCH_SCORE` (0.30) are discarded; the top `TOP_K_MATCHES` (5) are saved to the `matches` table with the full breakdown so the UI can show *why* it matched. New matches above `NOTIFY_MATCH_SCORE` (0.50) notify both owners, as long as the photo/text similarity is at least `NOTIFY_MIN_SEMANTIC` (0.35). Re-running removes pairs that no longer match, unless they have a chat or claim.
+**Hard filter:** categories must match (unless one is "other"), and your own posts are never matched with each other. Only open items are candidates. Pairs below `MIN_MATCH_SCORE` (0.30) are discarded; the top `TOP_K_MATCHES` (5) are saved to the `matches` table with the full breakdown so the UI can show *why* it matched. New matches above `NOTIFY_MATCH_SCORE` (0.50) notify both owners, as long as the photo/text similarity is at least `NOTIFY_MIN_SEMANTIC` (0.50). Re-running removes pairs that no longer match, unless they have a chat or claim.
 
 Every one of those numbers is an environment variable — tune them in `.env`, then press *Re-run matching for all* in the admin dashboard.
 
@@ -300,14 +302,14 @@ Auth header: `Authorization: Bearer <token>`
 |---|---|---|
 | `SECRET_KEY` | change-me… | JWT signing key — **change it** |
 | `DATABASE_URL` | `sqlite:///backend/lostfound.db` | e.g. `postgresql+psycopg2://user:pass@host:5432/db` (add `psycopg2-binary` to requirements) |
-| `EMBEDDER` | `clip` | `clip` or `simple` |
+| `EMBEDDER` | `clip` (`clip-onnx` on Vercel) | `clip`, `clip-onnx` or `simple` |
 | `CLIP_MODEL` / `CLIP_PRETRAINED` | `ViT-B-32` / `openai` | any open_clip model/tag |
 | `DEVICE` | `auto` | `auto` picks CUDA if present; or `cpu` / `cuda` |
 | `SEMANTIC_WEIGHT` / `DETAILS_WEIGHT` | 0.6 / 0.4 | score blend |
 | `TOP_K_MATCHES` | 5 | matches kept per item |
 | `MIN_MATCH_SCORE` | 0.30 | discard pairs below |
 | `NOTIFY_MATCH_SCORE` | 0.50 | notify owners above |
-| `NOTIFY_MIN_SEMANTIC` | 0.35 | …and only if photo/text similarity is at least this |
+| `NOTIFY_MIN_SEMANTIC` | 0.50 | …and only if photo/text similarity is at least this |
 | `DATE_WINDOW_DAYS` | 30 | date signal window |
 | `DISTANCE_WINDOW_KM` | 5 | distance signal window |
 | `MAX_PHOTOS_PER_ITEM` / `MAX_UPLOAD_MB` | 3 / 8 | upload limits |

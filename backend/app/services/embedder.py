@@ -4,7 +4,7 @@ Embedding service.
 Turns an image or a piece of text into a fixed-length vector so that items can
 be compared with cosine similarity.
 
-Two implementations:
+Three implementations:
 
   ClipEmbedder   (default)  OpenAI CLIP ViT-B/32 via `open_clip`. Images and
                             text live in the SAME 512-d space, which means a
@@ -13,6 +13,10 @@ Two implementations:
                             Weights (~350 MB) download once on first run and
                             are cached by open_clip / torch hub. Uses CUDA when
                             available, otherwise CPU.
+
+  ClipOnnxEmbedder          The same CLIP model in 8-bit ONNX form (~155 MB, no
+                            PyTorch), small enough for a Vercel function. Files
+                            come from download_model.py. Default on Vercel.
 
   SimpleEmbedder (fallback) No deep learning. Images -> 512-bin HSV colour
                             histogram; text -> hashed bag-of-words. Image and
@@ -119,11 +123,13 @@ class SimpleEmbedder:
 # ---------------------------------------------------------------------------
 class ClipEmbedder:
     name = "clip"
-    version = "clip"
+    version = "clip-v2"  # bump when the caption or model changes
     image_weight = 0.7
     cross_modal = True
-    # Typical cosine ranges for CLIP ViT-B/32; mapped linearly onto 0..1.
-    calib = {"img_img": (0.50, 0.95), "img_txt": (0.16, 0.34), "txt_txt": (0.60, 0.98)}
+    # Cosine ranges for CLIP ViT-B/32, mapped linearly onto 0..1. Measured on photos
+    # of 30 objects (google/dreambooth) and the demo posts: the low end is where
+    # unrelated items sit, the high end is a clear match.
+    calib = {"img_img": (0.60, 0.92), "img_txt": (0.21, 0.29), "txt_txt": (0.84, 0.97)}
 
     def __init__(self):
         import torch
@@ -160,7 +166,68 @@ class ClipEmbedder:
 
     @staticmethod
     def item_text(item) -> str:
-        return item_text(item.title, item.category, item.description, item.colour, item.brand, item.marks)
+        return item_text(item.title, item.category, item.description, item.brand, item.marks)
+
+
+# ---------------------------------------------------------------------------
+class ClipOnnxEmbedder:
+    name = "clip"
+    # Not interchangeable with ClipEmbedder's vectors: 8-bit rounding shifts them slightly.
+    version = "clip-onnx"
+    device = "cpu"
+    cross_modal = True
+    image_weight = ClipEmbedder.image_weight
+    calib = ClipEmbedder.calib
+    item_text = staticmethod(ClipEmbedder.item_text)
+
+    _size = 224
+    _max_tokens = 77
+    _mean = np.array([0.48145466, 0.4578275, 0.40821073], dtype=np.float32)
+    _std = np.array([0.26862954, 0.26130258, 0.27577711], dtype=np.float32)
+
+    def __init__(self):
+        import onnxruntime  # noqa: F401  fail here, not on the first post, if it's missing
+        import tokenizers  # noqa: F401
+
+        missing = [f for f in ("vision.onnx", "text.onnx", "tokenizer.json") if not (config.MODEL_DIR / f).exists()]
+        if missing:
+            raise FileNotFoundError(f"{', '.join(missing)} not in {config.MODEL_DIR}; run download_model.py")
+        self._lock = threading.Lock()
+        self._sessions = {}
+
+    def _run(self, name: str, inputs: dict) -> np.ndarray:
+        # Loaded on first use, so requests that never embed anything start fast.
+        with self._lock:
+            session = self._sessions.get(name)
+            if session is None:
+                import onnxruntime as ort
+
+                session = self._sessions[name] = ort.InferenceSession(
+                    str(config.MODEL_DIR / f"{name}.onnx"), providers=["CPUExecutionProvider"])
+        wanted = {i.name for i in session.get_inputs()}
+        return _unit(session.run([f"{'image' if name == 'vision' else 'text'}_embeds"],
+                                 {k: v for k, v in inputs.items() if k in wanted})[0][0])
+
+    def embed_image(self, img: Image.Image) -> np.ndarray:
+        img = img.convert("RGB")
+        scale = self._size / min(img.size)
+        img = img.resize([max(self._size, round(d * scale)) for d in img.size], Image.BICUBIC)
+        left, top = (img.width - self._size) // 2, (img.height - self._size) // 2
+        img = img.crop((left, top, left + self._size, top + self._size))
+        x = (np.asarray(img, dtype=np.float32) / 255 - self._mean) / self._std
+        return self._run("vision", {"pixel_values": x.transpose(2, 0, 1)[None]})
+
+    def embed_text(self, text: str) -> np.ndarray:
+        with self._lock:
+            if not hasattr(self, "_tokenizer"):
+                from tokenizers import Tokenizer
+
+                self._tokenizer = Tokenizer.from_file(str(config.MODEL_DIR / "tokenizer.json"))
+                self._tokenizer.enable_truncation(self._max_tokens)
+                self._tokenizer.no_padding()
+        enc = self._tokenizer.encode((text or "").strip() or "an item")
+        return self._run("text", {"input_ids": np.array([enc.ids], dtype=np.int64),
+                                  "attention_mask": np.array([enc.attention_mask], dtype=np.int64)})
 
 
 # ---------------------------------------------------------------------------
@@ -176,9 +243,9 @@ def get_embedder():
     with _init_lock:
         if _embedder is not None:
             return _embedder
-        if config.EMBEDDER == "clip":
+        if config.EMBEDDER in ("clip", "clip-onnx"):
             try:
-                _embedder = ClipEmbedder()
+                _embedder = ClipEmbedder() if config.EMBEDDER == "clip" else ClipOnnxEmbedder()
             except Exception as exc:  # torch / open_clip missing, no internet for weights, etc.
                 log.warning("CLIP unavailable (%s). Falling back to SimpleEmbedder.", exc)
                 _embedder = SimpleEmbedder()
@@ -188,22 +255,17 @@ def get_embedder():
     return _embedder
 
 
-def item_text(title: str, category: str, description: str | None, colour: str | None,
-              brand: str | None, marks: str | None) -> str:
+def item_text(title: str, category: str, description: str | None, brand: str | None, marks: str | None) -> str:
     """Build one descriptive sentence for the text encoder.
 
     CLIP works best with natural photo-caption style text, so we phrase it as
-    'a photo of a <colour> <brand> <title>, <category>. <description> <marks>'.
+    'a photo of a <brand> <title>, <category>. <description> <marks>'. Colours are
+    left out: they make unrelated items look alike ("black umbrella", "black
+    backpack"), and details_score compares them anyway.
     """
-    bits = ["a photo of a"]
-    if colour:
-        bits.append(colour)
-    if brand:
-        bits.append(brand)
-    bits.append(title)
-    s = " ".join(bits) + f", {category}."
+    s = " ".join(filter(None, ("a photo of a", brand, title))) + f", {category}."
     if description:
         s += " " + description.strip()
     if marks:
         s += " Marks: " + marks.strip()
-    return s
+    return " ".join(w for w in s.split() if w.lower().strip(".,;:!?()") not in COLOUR_WORDS)
