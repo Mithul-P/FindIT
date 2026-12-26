@@ -53,10 +53,19 @@ def match_out(db: Session, m: models.Match, viewer: models.User | None, for_item
             "lost_owner": {"name": lo.name, "email": lo.email, "phone": lo.phone},
             "found_owner": {"name": fo.name, "email": fo.email, "phone": fo.phone},
         }
+    last_message = last_claim = None
+    if viewer is not None and is_participant(m, viewer):
+        msg = (db.query(models.Message).filter(models.Message.match_id == m.id)
+               .order_by(models.Message.id.desc()).first())
+        if msg:
+            last_message = {"sender_id": msg.sender_id, "body": msg.body, "created_at": msg.created_at}
+        if latest:
+            last_claim = {"claimant_id": latest.claimant_id, "status": latest.status, "text": latest.verification_text}
     return schemas.MatchOut(
         id=m.id, score=m.score, semantic_score=m.semantic_score, details_score=m.details_score,
         breakdown=m.breakdown, lost_item=lost, found_item=found, other_item=other,
         claim_status=latest.status if latest else None, contact=contact, created_at=m.created_at,
+        last_message=last_message, last_claim=last_claim,
     )
 
 

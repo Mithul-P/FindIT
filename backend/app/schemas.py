@@ -162,7 +162,8 @@ class MatchOut(BaseModel):
     found_item: ItemOut
     other_item: Optional[ItemOut] = None   # convenience: the item that is NOT `for_item`
     claim_status: Optional[str] = None
-    unread_messages: int = 0
+    last_message: Optional[dict] = None   # {sender_id, body, created_at}, only for the two people in the match
+    last_claim: Optional[dict] = None     # {claimant_id, status, text}, only for the two people in the match
     contact: Optional[dict] = None        # revealed only after an accepted claim
     created_at: datetime
 
