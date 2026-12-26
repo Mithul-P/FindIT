@@ -1,207 +1,149 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { KeyRound, LockKeyhole, Mail, MailCheck, TriangleAlert, UserPlus } from "lucide-react";
+import { useTitle } from "../lib/ui";
+import Field from "../components/Field";
 
 const RESEND_SECONDS = 60;
+const PHOTOS = ["dog-backpack-lost", "grey-cat-found", "sneaker-lost", "red-backpack-found", "teddy-bear-found", "sunglasses-lost"];
 
-// After login / sign-up: either we're signed in, or the email still needs its code.
-function useAfterAuth() {
+const CHECK = {
+  name: (v) => (v.trim().length > 1 ? "" : "Enter your name"),
+  email: (v) => (/^\S+@\S+\.\S+$/.test(v) ? "" : "Enter an email like name@college.edu"),
+  password: (v) => (v.length > 5 ? "" : "Use at least 6 characters"),
+  confirm: (v, all) => (v === all.password ? "" : "The two passwords don’t match"),
+};
+
+/** Form values, per-field messages, and one submit that checks, sends and reports what went wrong. */
+function useForm(start, send) {
+  const [values, setValues] = useState(start);
+  const [errors, setErrors] = useState({});
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const bind = (k) => ({
+    id: k, value: values[k], error: errors[k],
+    onChange: (e) => { setValues({ ...values, [k]: e.target.value }); if (errors[k]) setErrors({ ...errors, [k]: "" }); },
+  });
+  const onSubmit = async (e) => {
+    e.preventDefault();
+    const bad = Object.fromEntries(Object.keys(values).map((k) => [k, CHECK[k]?.(values[k], values) || ""]));
+    setErrors(bad); setErr("");
+    const wrong = Object.keys(bad).find((k) => bad[k]);
+    if (wrong) return document.getElementById(wrong).focus();
+    setBusy(true);
+    try { await send(values); } catch (ex) { setErr(ex.message); } finally { setBusy(false); }
+  };
+  return { values, bind, err, busy, onSubmit };
+}
+
+/** Send a new address on to the code page; anyone signed in goes back to where they were headed. */
+function useGate() {
+  const { user } = useAuth();
   const nav = useNavigate();
   const loc = useLocation();
-  return (r) => {
-    if (r.verification_required) {
-      nav(`/verify-email?email=${encodeURIComponent(r.email)}`, {
-        state: { from: loc.state?.from, sent: r.email_sent },
-      });
-    } else {
-      nav(loc.state?.from || "/");
-    }
+  const from = loc.state?.from;
+  return {
+    state: from ? { from } : undefined,
+    away: user ? <Navigate to={from || "/"} replace /> : null,
+    next: (r) => r.verification_required && nav(`/verify-email?email=${encodeURIComponent(r.email)}`, { state: { from, sent: r.email_sent } }),
   };
 }
 
 export function Login() {
   const { login } = useAuth();
-  const after = useAfterAuth();
-  const [form, setForm] = useState({ email: "", password: "" });
-  const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
-  const submit = async (e) => {
-    e.preventDefault();
-    setErr("");
-    setBusy(true);
-    try {
-      after(await login(form));
-    } catch (ex) {
-      setErr(ex.message);
-      setBusy(false);
-    }
-  };
-  return (
-    <AuthBox icon={<KeyRound className="w-5 h-5" strokeWidth={1.75} />} title="Welcome back" onSubmit={submit} err={err} footer={<>No account? <Link className="text-brand-600 font-medium" to="/register">Sign up</Link></>}>
-      <input className="input" type="email" autoComplete="email" placeholder="Email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-      <input className="input" type="password" autoComplete="current-password" placeholder="Password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
-      <div className="text-right -mt-1">
-        <Link to={`/forgot-password${form.email ? `?email=${encodeURIComponent(form.email)}` : ""}`} className="text-sm font-medium text-brand-600 hover:text-brand-700">
-          Forgot password?
-        </Link>
-      </div>
-      <button className="btn-primary w-full" disabled={busy}>{busy ? "Logging in…" : "Log in"}</button>
-    </AuthBox>
+  const gate = useGate();
+  const f = useForm({ email: "", password: "" }, async (v) => gate.next(await login(v)));
+  const email = f.values.email.trim();
+  return gate.away || (
+    <Shell title="Log in to FindIt" form={f} foot={<>New here? <Link to="/register" state={gate.state}>Sign up</Link></>}>
+      <Field label="Email" type="email" autoComplete="email" {...f.bind("email")} />
+      <Field label="Password" type="password" autoComplete="current-password" {...f.bind("password")}
+        aside={<Link className="forgot" to={`/forgot-password${email ? `?email=${encodeURIComponent(email)}` : ""}`}>Forgot password?</Link>} />
+      <button className="btn wide" disabled={f.busy}>{f.busy ? "Logging in" : "Log in"}</button>
+    </Shell>
   );
 }
 
 export function Register() {
   const { register } = useAuth();
-  const after = useAfterAuth();
-  const [form, setForm] = useState({ name: "", email: "", phone: "", password: "" });
-  const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
-  const submit = async (e) => {
-    e.preventDefault();
-    setErr("");
-    setBusy(true);
-    try {
-      after(await register({ ...form, phone: form.phone || null }));
-    } catch (ex) {
-      setErr(ex.message);
-      setBusy(false);
-    }
-  };
-  return (
-    <AuthBox icon={<UserPlus className="w-5 h-5" strokeWidth={1.75} />} title="Create an account" subtitle="We'll email you a code to confirm it's really you." onSubmit={submit} err={err} footer={<>Already registered? <Link className="text-brand-600 font-medium" to="/login">Log in</Link></>}>
-      <input className="input" autoComplete="name" placeholder="Full name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-      <input className="input" type="email" autoComplete="email" placeholder="Email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-      <input className="input" autoComplete="tel" placeholder="Phone (optional, shown only after an accepted claim)" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-      <input className="input" type="password" autoComplete="new-password" placeholder="Password (min 6 chars)" required minLength={6} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
-      <button className="btn-primary w-full" disabled={busy}>{busy ? "Creating account…" : "Sign up"}</button>
-    </AuthBox>
+  const gate = useGate();
+  const f = useForm({ name: "", email: "", phone: "", password: "" }, async (v) => gate.next(await register({ ...v, phone: v.phone.trim() || null })));
+  return gate.away || (
+    <Shell title="Create your account" sub="We’ll email you a code to confirm it’s you." form={f} foot={<>Already have an account? <Link to="/login" state={gate.state}>Log in</Link></>}>
+      <Field label="Full name" autoComplete="name" {...f.bind("name")} />
+      <Field label="Email" type="email" autoComplete="email" {...f.bind("email")} />
+      <Field label="Phone (optional)" type="tel" autoComplete="tel" help="Shown only after an accepted claim" {...f.bind("phone")} />
+      <Field label="Password" type="password" autoComplete="new-password" {...f.bind("password")} />
+      <button className="btn wide" disabled={f.busy}>{f.busy ? "Creating your account" : "Sign up"}</button>
+    </Shell>
   );
 }
 
 export function VerifyEmail() {
   const { verifyEmail } = useAuth();
-  const nav = useNavigate();
+  const gate = useGate();
   const loc = useLocation();
   const [params] = useSearchParams();
-  const email = params.get("email") || "";
+  const email = params.get("email") || "", unsent = loc.state?.sent === false;
   const [code, setCode] = useState("");
-  const [err, setErr] = useState(loc.state?.sent === false ? "We couldn't send the email just now. Tap “Send a new code” to try again." : "");
-  const [note, setNote] = useState("");
+  const [err, setErr] = useState(unsent ? "We couldn’t send the email just now. Send a new code to try again." : "");
+  const [note, setNote] = useState("Didn’t get it? Check your spam folder.");
   const [busy, setBusy] = useState(false);
-  const [wait, setWait] = useState(loc.state?.sent === false ? 0 : RESEND_SECONDS);
-
+  const [wait, setWait] = useState(unsent ? 0 : RESEND_SECONDS);
   useEffect(() => {
     if (wait <= 0) return;
-    const t = setTimeout(() => setWait((w) => w - 1), 1000);
+    const t = setTimeout(() => setWait(wait - 1), 1000);
     return () => clearTimeout(t);
   }, [wait]);
 
-  if (!email) {
-    return (
-      <AuthBox icon={<Mail className="w-5 h-5" strokeWidth={1.75} />} title="Verify your email" footer={<Link className="text-brand-600 font-medium" to="/login">Back to log in</Link>}>
-        <p className="text-sm text-slate-600 text-center">Log in with your email and password and we'll send you a new code.</p>
-      </AuthBox>
-    );
-  }
+  if (gate.away) return gate.away;
+  if (!email) return <Shell title="Check your email" sub="Log in with your email and password and we’ll send you a new code."><Link className="btn wide" to="/login">Log in</Link></Shell>;
 
-  const submit = async (e) => {
+  const onSubmit = async (e) => {
     e.preventDefault();
-    setErr("");
-    setNote("");
-    setBusy(true);
-    try {
-      await verifyEmail(email, code);
-      nav(loc.state?.from || "/", { replace: true });
-    } catch (ex) {
-      setErr(ex.message);
-      setBusy(false);
-    }
+    if (code.length < 6) { setErr("Enter all 6 digits"); return document.getElementById("code").focus(); }
+    setErr(""); setBusy(true);
+    try { await verifyEmail(email, code); } catch (ex) { setErr(ex.message); setBusy(false); }
   };
   const resend = async () => {
-    setErr("");
-    setNote("");
-    setWait(RESEND_SECONDS);
-    try {
-      await api.resendCode(email);
-      setCode("");
-      setNote("A new code is on its way. Only the newest code works.");
-    } catch (ex) {
-      setErr(ex.message);
-    }
+    setErr(""); setWait(RESEND_SECONDS);
+    try { await api.resendCode(email); setCode(""); setNote("A new code is on its way. Only the newest one works."); } catch (ex) { setErr(ex.message); setWait(0); }
   };
-
   return (
-    <AuthBox
-      icon={<Mail className="w-5 h-5" strokeWidth={1.75} />}
-      title="Check your email"
-      subtitle={<>We sent a 6-digit code to <b className="text-slate-800 [overflow-wrap:anywhere]">{email}</b>. It expires in 15 minutes.</>}
-      onSubmit={submit}
-      err={err}
-      note={note}
-      footer={<>Wrong email? <Link className="text-brand-600 font-medium" to="/register">Sign up again</Link></>}
-    >
-      <input
-        className="input code-input"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        pattern="\d{6}"
-        maxLength={6}
-        placeholder="••••••"
-        aria-label="6-digit code"
-        autoFocus
-        required
-        value={code}
-        onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-      />
-      <button className="btn-primary w-full" disabled={busy || code.length !== 6}>{busy ? "Checking…" : "Verify and continue"}</button>
-      <p className="text-sm text-center text-slate-500">
-        Didn't get it? Check spam, or{" "}
-        {wait > 0 ? (
-          <span className="text-slate-400">send a new code in {wait}s</span>
-        ) : (
-          <button type="button" onClick={resend} className="font-medium text-brand-600 hover:text-brand-700">Send a new code</button>
-        )}
-      </p>
-    </AuthBox>
+    <Shell title="Check your email" sub={<>We sent a 6-digit code to <b>{email}</b>. It expires in 15 minutes.</>} form={{ onSubmit }} foot={<>Wrong email? <Link to="/register">Sign up again</Link></>}>
+      <div className="field">
+        <label htmlFor="code">6-digit code</label>
+        <div className="code">
+          <input id="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} aria-invalid={err ? true : undefined} aria-describedby="code-help" value={code}
+            onChange={(e) => { setCode(e.target.value.replace(/\D/g, "").slice(0, 6)); setErr(""); }} />
+          <div aria-hidden="true">{Array.from({ length: 6 }, (_, i) => <span key={i} className={i === code.length ? "now" : ""}>{code[i]}</span>)}</div>
+        </div>
+        <p id="code-help" className={`help${err ? " err" : ""}`} role={err ? "alert" : "status"}>{err || note}</p>
+      </div>
+      <button className="btn wide" disabled={busy}>{busy ? "Checking" : "Verify and continue"}</button>
+      <button type="button" className="link again" onClick={resend} disabled={wait > 0}>{wait > 0 ? `Send a new code in ${wait}s` : "Send a new code"}</button>
+    </Shell>
   );
 }
 
 export function ForgotPassword() {
   const [params] = useSearchParams();
-  const [email, setEmail] = useState(params.get("email") || "");
-  const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState(false);
-  const submit = async (e) => {
-    e.preventDefault();
-    setErr("");
-    setBusy(true);
-    try {
-      await api.forgotPassword(email);
-      setSent(true);
-    } catch (ex) {
-      setErr(ex.message);
-    } finally {
-      setBusy(false);
-    }
-  };
+  const [sent, setSent] = useState("");
+  const f = useForm({ email: params.get("email") || "" }, async (v) => { await api.forgotPassword(v.email); setSent(v.email); });
+  const back = <Link to="/login">Back to log in</Link>;
   if (sent) {
     return (
-      <AuthBox icon={<MailCheck className="w-5 h-5" strokeWidth={1.75} />} title="Check your inbox" footer={<Link className="text-brand-600 font-medium" to="/login">Back to log in</Link>}>
-        <p className="text-sm text-slate-600 text-center">
-          If <b className="text-slate-800 [overflow-wrap:anywhere]">{email}</b> has a FindIt account, we've sent it a link to choose a new password. The link works once and expires in 30 minutes.
-        </p>
-        <button type="button" className="btn-ghost w-full" onClick={() => setSent(false)}>Use a different email</button>
-      </AuthBox>
+      <Shell title="Check your inbox" sub={<>If <b>{sent}</b> has a FindIt account, we’ve sent it a link to choose a new password. It works once and expires in 30 minutes.</>} foot={back}>
+        <button type="button" className="btn ghost wide" onClick={() => setSent("")}>Use a different email</button>
+      </Shell>
     );
   }
   return (
-    <AuthBox icon={<LockKeyhole className="w-5 h-5" strokeWidth={1.75} />} title="Forgot your password?" subtitle="Enter your email and we'll send you a link to reset it." onSubmit={submit} err={err} footer={<>Remembered it? <Link className="text-brand-600 font-medium" to="/login">Log in</Link></>}>
-      <input className="input" type="email" autoComplete="email" placeholder="Email" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
-      <button className="btn-primary w-full" disabled={busy}>{busy ? "Sending…" : "Send reset link"}</button>
-    </AuthBox>
+    <Shell title="Forgot your password?" sub="Enter your email and we’ll send a link to reset it." form={f} foot={<>Remembered it? <Link to="/login">Log in</Link></>}>
+      <Field label="Email" type="email" autoComplete="email" {...f.bind("email")} />
+      <button className="btn wide" disabled={f.busy}>{f.busy ? "Sending" : "Send reset link"}</button>
+    </Shell>
   );
 }
 
@@ -210,57 +152,39 @@ export function ResetPassword() {
   const nav = useNavigate();
   const [params] = useSearchParams();
   const token = params.get("token") || "";
-  const [form, setForm] = useState({ password: "", confirm: "" });
-  const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
+  const f = useForm({ password: "", confirm: "" }, async (v) => { await resetPassword(token, v.password); nav("/", { replace: true }); });
   if (!token) {
     return (
-      <AuthBox icon={<TriangleAlert className="w-5 h-5" strokeWidth={1.75} />} title="Link not valid" footer={<Link className="text-brand-600 font-medium" to="/login">Back to log in</Link>}>
-        <p className="text-sm text-slate-600 text-center">This reset link is incomplete. Open the link from the email again, or ask for a new one.</p>
-        <Link to="/forgot-password" className="btn-primary w-full">Send a new link</Link>
-      </AuthBox>
+      <Shell title="This link isn’t complete" sub="Open the link from the email again, or ask for a new one." foot={<Link to="/login">Back to log in</Link>}>
+        <Link to="/forgot-password" className="btn wide">Send a new link</Link>
+      </Shell>
     );
   }
-  const submit = async (e) => {
-    e.preventDefault();
-    setErr("");
-    if (form.password !== form.confirm) return setErr("The two passwords don't match.");
-    setBusy(true);
-    try {
-      await resetPassword(token, form.password);
-      nav("/", { replace: true });
-    } catch (ex) {
-      setErr(ex.message);
-      setBusy(false);
-    }
-  };
   return (
-    <AuthBox
-      icon={<KeyRound className="w-5 h-5" strokeWidth={1.75} />}
-      title="Choose a new password"
-      subtitle="You'll be logged in right after, and signed out everywhere else."
-      onSubmit={submit}
-      err={err}
-      footer={err ? <Link className="text-brand-600 font-medium" to="/forgot-password">Send a new link</Link> : <Link className="text-brand-600 font-medium" to="/login">Back to log in</Link>}
-    >
-      <input className="input" type="password" autoComplete="new-password" placeholder="New password (min 6 chars)" required minLength={6} autoFocus value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
-      <input className="input" type="password" autoComplete="new-password" placeholder="Repeat new password" required minLength={6} value={form.confirm} onChange={(e) => setForm({ ...form, confirm: e.target.value })} />
-      <button className="btn-primary w-full" disabled={busy}>{busy ? "Saving…" : "Save password and log in"}</button>
-    </AuthBox>
+    <Shell title="Choose a new password" sub="You’ll be logged in here and signed out everywhere else." form={f}
+      foot={f.err ? <Link to="/forgot-password">Send a new link</Link> : <Link to="/login">Back to log in</Link>}>
+      <Field label="New password" type="password" autoComplete="new-password" {...f.bind("password")} />
+      <Field label="Repeat new password" type="password" autoComplete="new-password" {...f.bind("confirm")} />
+      <button className="btn wide" disabled={f.busy}>{f.busy ? "Saving" : "Save password and log in"}</button>
+    </Shell>
   );
 }
 
-function AuthBox({ icon, title, subtitle, onSubmit, err, note, footer, children }) {
-  const Tag = onSubmit ? "form" : "div";
+function Shell({ title, sub, form, foot, children }) {
+  useTitle(title);
+  const Tag = form ? "form" : "div";
   return (
-    <Tag onSubmit={onSubmit} className="auth-card max-w-sm mx-auto card p-6 space-y-3 mt-8">
-      {icon && <div className="auth-icon" aria-hidden="true">{icon}</div>}
-      <h1 className="text-2xl font-semibold text-center">{title}</h1>
-      {subtitle && <p className="text-sm text-slate-500 text-center -mt-1">{subtitle}</p>}
-      {err && <div role="alert" className="rounded-lg bg-red-50 text-red-700 p-2 text-sm">{err}</div>}
-      {note && <div role="status" className="auth-note">{note}</div>}
-      {children}
-      {footer && <p className="text-sm text-center text-slate-500">{footer}</p>}
-    </Tag>
+    <section className="auth">
+      <div className="auth-pic" aria-hidden="true">{PHOTOS.map((p) => <img key={p} src={`/photos/${p}.webp`} alt="" />)}</div>
+      <div className="auth-form">
+        <Tag {...(form && { onSubmit: form.onSubmit, noValidate: true })}>
+          <h1 tabIndex={-1}>{title}</h1>
+          {sub && <p className="sub">{sub}</p>}
+          {form?.err && <p className="help err" role="alert">{form.err}</p>}
+          {children}
+          {foot && <p className="foot">{foot}</p>}
+        </Tag>
+      </div>
+    </section>
   );
 }

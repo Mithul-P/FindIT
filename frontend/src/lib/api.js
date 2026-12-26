@@ -22,11 +22,19 @@ async function request(path, { method = "GET", body, form, auth = true } = {}) {
     headers["Content-Type"] = "application/json";
     payload = JSON.stringify(body);
   }
-  const res = await fetch(BASE + path, { method, headers, body: payload });
+  let res;
+  try {
+    res = await fetch(BASE + path, { method, headers, body: payload });
+  } catch {
+    throw new Error("Can't reach FindIt right now. Check your connection and try again.");
+  }
   if (res.status === 204) return null;
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const msg = typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail || data);
+    // The login ran out, or the password was changed somewhere else.
+    if (res.status === 401 && headers.Authorization) window.dispatchEvent(new Event("findit:signed-out"));
+    const msg = typeof data.detail === "string" ? data.detail
+      : data.detail?.[0]?.msg?.replace(/^Value error, /, "") || "Something went wrong. Try again in a moment.";
     const err = new Error(msg);
     err.status = res.status;
     throw err;
@@ -91,7 +99,3 @@ export const api = {
 };
 
 export const photoSrc = (url) => (url?.startsWith("http") ? url : BASE + url);
-export const pct = (s) => `${Math.round((s || 0) * 100)}%`;
-export const fmtDate = (d) => (d ? new Date(d).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "—");
-export const fmtDateTime = (d) => (d ? new Date(d).toLocaleString() : "");
-export const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");

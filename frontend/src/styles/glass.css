@@ -1,0 +1,523 @@
+/* Glass: clear panels over a softly blurred real photo. The backdrop is pre-blurred, so only panes that sit on moving content need a live blur. */
+body {
+  background: var(--bg);
+}
+.back {
+  color: var(--ink);
+}
+.sky {
+  position: fixed;
+  inset: -2px;
+  z-index: -1;
+  pointer-events: none;
+}
+.sky i {
+  position: absolute;
+  inset: 0;
+  background-size: 100% 100%;
+  opacity: 0;
+  transition: opacity 700ms ease;
+}
+.sky i.on {
+  opacity: 1;
+}
+
+.nav {
+  top: 12px;
+  height: 66px;
+  margin: 12px max(12px, calc(var(--gut) - 24px)) 14px;
+  padding: 0 14px 0 24px;
+  border-radius: 33px;
+  background: none;
+  z-index: 20;
+}
+.nav::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--pane);
+  box-shadow: var(--edge), var(--drop);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+}
+.nav nav a:hover,
+.quiet:hover,
+.icon:hover,
+.nav .bell[aria-current] {
+  background: var(--soft);
+}
+.nav nav [aria-current] {
+  background: var(--pane-2);
+  box-shadow: var(--edge);
+}
+.mini {
+  background: var(--pane-2);
+  border-color: transparent;
+  box-shadow: var(--edge);
+}
+.menu {
+  top: 66px;
+  border-radius: 22px;
+  background: light-dark(#ffffffc7, #22282bc7);
+  box-shadow: var(--edge), var(--drop);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+}
+.menu button {
+  border-radius: 14px;
+}
+.btn:not(.ghost),
+.find button,
+.mini i,
+.say .icon {
+  box-shadow:
+    inset 0 1px 0 #ffffff59,
+    0 4px 14px light-dark(#1b2f4a2e, #0000004d);
+}
+.btn {
+  border-radius: 25px;
+}
+.btn.ghost {
+  background: var(--pane-2);
+  box-shadow: var(--edge);
+}
+.toast {
+  border-radius: 26px;
+  background: light-dark(#1f262bd9, #f1f4f5e6);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+}
+
+.find {
+  background: var(--pane-2);
+  box-shadow: var(--edge), var(--drop);
+}
+.find label:focus-within {
+  background: light-dark(#fff, #ffffff1f);
+}
+.find option {
+  background: var(--solid);
+}
+.cats {
+  width: fit-content;
+  max-width: calc(100% - 2 * var(--gut));
+  margin: 22px auto 0;
+  padding: 5px;
+  border: 0;
+  border-radius: 26px;
+  background: var(--pane);
+  box-shadow: var(--edge);
+}
+.cats button {
+  padding: 9px 14px 8px;
+  border-radius: 21px;
+  box-shadow: none !important;
+}
+.cats button:hover {
+  background: var(--soft);
+}
+.cats [aria-pressed="true"] {
+  background: var(--pane-2);
+  box-shadow: var(--edge) !important;
+}
+
+.job,
+.tile {
+  padding: 10px;
+  border-radius: 28px;
+  background: var(--pane);
+  box-shadow: var(--edge), var(--drop);
+  transition:
+    background-color 200ms ease,
+    transform 300ms var(--out);
+}
+.job {
+  padding-bottom: 18px;
+}
+.job > :not(.duo) {
+  margin-left: 10px;
+  margin-right: 10px;
+}
+.job h3 {
+  margin-top: 14px;
+}
+.jobs {
+  gap: 20px;
+}
+.tile {
+  padding-bottom: 14px;
+}
+.tile > b,
+.tile small {
+  margin-left: 7px;
+  margin-right: 7px;
+}
+.ph,
+.job .duo {
+  border-radius: 19px;
+}
+.tiles {
+  gap: 20px;
+}
+.scroller {
+  padding-block: 4px 40px;
+  margin-block: -4px -40px;
+}
+.ph em,
+.item-pic em,
+.duo b {
+  background: light-dark(#ffffffc4, #15191bb0);
+  box-shadow: var(--edge);
+  -webkit-backdrop-filter: blur(12px) saturate(1.6);
+  backdrop-filter: blur(12px) saturate(1.6);
+}
+.arrows .icon {
+  background: var(--pane-2);
+  box-shadow: var(--edge);
+}
+.call,
+.how {
+  border-radius: 32px;
+  background: var(--pane);
+  box-shadow: var(--edge), var(--drop);
+}
+.call {
+  padding: 10px;
+}
+.call img {
+  border-radius: 23px;
+}
+.how {
+  padding: 10px clamp(10px, 4vw, 56px) 10px 10px;
+}
+.how .duo {
+  border-radius: 23px;
+}
+.rows a {
+  margin: 0;
+  border-radius: 24px;
+  background: var(--pane);
+  box-shadow: var(--edge);
+}
+.rows {
+  gap: 12px;
+}
+.rows a:hover {
+  background: var(--pane-2);
+}
+.thumb {
+  border-radius: 16px;
+}
+.rows em.has {
+  color: var(--ink);
+}
+footer {
+  margin: 0 max(12px, calc(var(--gut) - 24px)) 16px;
+  padding: 22px 28px;
+  border-radius: 28px;
+  background: var(--pane);
+  box-shadow: var(--edge);
+}
+
+.item-pic {
+  border-radius: 32px;
+  box-shadow:
+    0 0 0 8px var(--pane),
+    var(--drop);
+}
+.item-text {
+  padding: 26px 28px 30px;
+  border-radius: 28px;
+  background: var(--pane);
+  box-shadow: var(--edge), var(--drop);
+}
+.card {
+  padding: 24px;
+  border-radius: 28px;
+  background: var(--pane-2);
+  box-shadow: var(--edge), var(--drop);
+}
+.in input,
+.in textarea,
+.say {
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px light-dark(#5b6873, #8a949b);
+}
+.in :is(input, textarea) {
+  border-radius: 16px;
+}
+.in :is(input, textarea):focus {
+  background: light-dark(#fff, #0000005c);
+}
+.poster form {
+  padding: clamp(20px, 3vw, 36px);
+  border-radius: 32px;
+  background: var(--pane);
+  box-shadow: var(--edge), var(--drop);
+}
+.poster aside {
+  padding: 12px 12px 22px;
+  border-radius: 32px;
+  background: var(--pane);
+  box-shadow: var(--edge), var(--drop);
+}
+.live .item-pic {
+  border-radius: 22px;
+  box-shadow: none;
+}
+.live > :not(.item-pic) {
+  margin-left: 10px;
+  margin-right: 10px;
+}
+.seg {
+  background: var(--well);
+}
+.seg [aria-pressed="true"] {
+  background: light-dark(#fff, #ffffff33);
+  box-shadow: var(--edge);
+}
+.chips span {
+  background: var(--well);
+}
+.chips :checked + span {
+  background: light-dark(#fff, #ffffff2e);
+}
+.drop {
+  background: var(--well);
+  border-radius: 22px;
+}
+blockquote,
+.claim .contact {
+  background: var(--well);
+}
+.auth {
+  min-height: calc(100dvh - 176px);
+}
+.auth-pic {
+  padding: 0 max(12px, calc(var(--gut) - 24px)) 12px;
+}
+.auth-form {
+  border-radius: 36px;
+  background: light-dark(#ffffffb0, #1a1f22b0);
+  box-shadow:
+    var(--edge),
+    0 24px 70px #0006;
+  -webkit-backdrop-filter: blur(28px) saturate(1.7);
+  backdrop-filter: blur(28px) saturate(1.7);
+}
+.code span {
+  background: var(--well);
+}
+
+.v-matches .threads {
+  gap: 12px;
+  margin: 0 max(12px, calc(var(--gut) - 24px));
+  border: 0;
+}
+.t-list,
+.chat,
+.t-side {
+  border: 0;
+  border-radius: 28px;
+  background: var(--pane);
+  box-shadow: var(--edge), var(--drop);
+}
+.t-list .rows {
+  gap: 4px;
+}
+.t-list .rows a {
+  margin: 0 -8px;
+  background: none;
+  box-shadow: none;
+}
+.t-list .rows a:hover {
+  background: var(--soft);
+}
+.t-list .rows [aria-current] {
+  background: var(--pane-2);
+  box-shadow: var(--edge);
+}
+.msg {
+  background: var(--pane-2);
+  box-shadow: var(--edge);
+}
+.msg.mine {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: inset 0 1px 0 #ffffff59;
+}
+.alerts .unread {
+  background: var(--pane-2);
+}
+.ready span,
+.bars span {
+  background: light-dark(#1f2a332b, #ffffff33);
+}
+
+@media (hover: hover) {
+  .tile:hover,
+  .job:hover {
+    background: var(--pane-2);
+    transform: translateY(-4px);
+  }
+  .arrows .icon:not(:disabled):hover {
+    background: light-dark(#fff, #ffffff3d);
+    box-shadow: var(--edge);
+  }
+  .btn.ghost:hover,
+  .call .btn.ghost:hover {
+    background: light-dark(#fff, #ffffff3d);
+  }
+}
+@media (min-width: 1301px) {
+  .v-matches .threads {
+    height: calc(100dvh - 108px);
+  }
+}
+@media (max-width: 1300px) {
+  .t-side {
+    padding: 22px 24px;
+  }
+  .v-matches .threads {
+    min-height: 0;
+  }
+}
+@media (max-width: 899px) {
+  .nav,
+  .app .nav {
+    position: sticky;
+    top: 8px;
+    height: 58px;
+    margin: 8px 12px 12px;
+    padding: 0 7px 0 18px;
+  }
+  .app .tabs {
+    inset: auto 12px calc(10px + env(safe-area-inset-bottom));
+    padding: 8px 6px;
+    border: 0;
+    border-radius: 30px;
+    background: light-dark(#ffffff9e, #1f2528a6);
+    box-shadow: var(--edge), var(--drop);
+    -webkit-backdrop-filter: var(--blur);
+    backdrop-filter: var(--blur);
+  }
+  .tabs a {
+    color: var(--ink);
+  }
+  .tabs [aria-current] {
+    color: var(--accent);
+  }
+  .jobs,
+  .jobs.n2 {
+    padding-block: 4px 40px;
+    margin-block: 0 -40px;
+  }
+  .page section > h1 {
+    margin-bottom: 16px;
+  }
+  .jobs {
+    margin-top: 0;
+  }
+  .item-pic {
+    margin-inline: 0;
+    border-radius: 28px;
+  }
+  .item-pic,
+  .item > .item-pic {
+    box-shadow: 0 0 0 6px var(--pane);
+  }
+  .how {
+    padding: 10px 10px 24px;
+  }
+  .how > div {
+    padding: 0 14px;
+  }
+  .v-matches .threads {
+    margin: 0 12px;
+  }
+  .v-matches .threads.open {
+    gap: 12px;
+  }
+  .t-list {
+    padding: 20px 18px;
+  }
+  .chat-top {
+    padding: 0 18px;
+  }
+  .msgs {
+    padding: 16px 18px;
+  }
+  .say {
+    margin: 0 14px 14px;
+  }
+  .t-side {
+    padding: 18px;
+  }
+  .app main {
+    padding-bottom: 96px;
+  }
+}
+@media (max-width: 640px) {
+  .cats {
+    max-width: none;
+    width: auto;
+    margin: 16px 12px 0;
+  }
+  .v-browse .find {
+    overflow: hidden;
+  }
+  .tiles {
+    gap: 12px;
+  }
+  .tile {
+    padding: 7px 7px 12px;
+    border-radius: 24px;
+  }
+  .ph {
+    border-radius: 18px;
+  }
+  .auth {
+    min-height: 0;
+  }
+  .auth-pic {
+    padding: 0 12px;
+  }
+  .auth-form {
+    margin: 12px;
+    padding: 26px 20px 28px;
+    border-radius: 30px;
+    background: var(--pane);
+    box-shadow: var(--edge), var(--drop);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .call {
+    padding: 8px 8px 0;
+  }
+  footer {
+    margin: 0 12px 12px;
+    padding: 20px;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --pane: var(--solid);
+    --pane-2: var(--solid);
+  }
+  .sky {
+    display: none;
+  }
+  .nav::before,
+  .menu,
+  .tabs,
+  .auth-form,
+  .ph em,
+  .item-pic em,
+  .duo b {
+    background: var(--solid) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}

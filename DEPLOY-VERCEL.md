@@ -50,7 +50,7 @@ in Vercel unless you want to force another matcher.
   ```
   This also creates demo users with the public password `password123`, so only do it for a demo.
 * **Your campus.** Change `DEFAULT_CENTER` in `frontend/src/components/LocationMap.jsx` and
-  `CAMPUS_PLACES` in `frontend/src/pages/PostItem.jsx`.
+  `PLACES` in `frontend/src/lib/catalog.js`.
 * **Matching thresholds** (`MIN_MATCH_SCORE`, `NOTIFY_MATCH_SCORE`, …) can be set as environment variables too.
 
 ## What the app refuses to do in production

@@ -7,7 +7,7 @@ A complete web system where people post **lost** and **found** items with photos
 | Backend / API | Python 3.11 · FastAPI · SQLAlchemy · JWT auth |
 | ML / CV | CLIP ViT-B/32 via `open_clip` (offline, CPU or CUDA) · NumPy · Pillow |
 | Database | SQLite by default → PostgreSQL with one env variable |
-| Frontend | React 18 · Vite · Tailwind CSS · React-Leaflet (OpenStreetMap) |
+| Frontend | React 18 · Vite · plain CSS · React-Leaflet (OpenStreetMap) |
 | Run | Docker Compose (`docker compose up`) **or** `start.sh` / `start.bat` |
 
 ---
@@ -93,7 +93,7 @@ Change the admin credentials in `.env` (`ADMIN_EMAIL`, `ADMIN_PASSWORD`) **befor
 
 ```mermaid
 flowchart LR
-  subgraph Browser["Browser — React + Vite + Tailwind"]
+  subgraph Browser["Browser — React + Vite"]
     UI[Pages: Home · Browse · Post · Item · Match thread · Notifications · Admin]
     Map[Leaflet / OpenStreetMap map pin]
   end
@@ -240,14 +240,15 @@ lost-and-found/
 └── frontend/
     ├── Dockerfile, nginx.conf serves build + proxies /api
     ├── vite.config.js         dev proxy to :8000
-    ├── tailwind.config.js
+    ├── public/                example photos (see photos/CREDITS.md) and the default backdrop
     └── src/
         ├── App.jsx            routes + private/admin guards
-        ├── lib/api.js         fetch wrapper for every endpoint
-        ├── lib/auth.jsx       auth context, token storage, unread-count polling
-        ├── components/        Navbar, ItemCard (badges, score bar), MatchRow, LocationMap
-        └── pages/             Home, Browse, PostItem (create + edit), ItemDetail, MatchThread,
-                               Mine (MyItems, MyMatches, Notifications), Auth (Login, Register), Admin
+        ├── styles/            layout.css (tokens, structure), glass.css (panes), pages.css (page details)
+        ├── lib/               api.js (every endpoint), auth.jsx, inbox.jsx (matches, alerts, what needs you),
+        │                      ui.jsx (toasts, confirm dialog, backdrop), catalog.js (categories, campus places)
+        ├── components/        Navbar, Footer, Search, Items (tiles, rows, scores), Field, LocationMap
+        └── pages/             Home, Browse, ItemDetail, PostItem (create + edit), Matches (chat + claims),
+                               MyItems, Alerts, Auth, Admin
 ```
 
 ---
@@ -262,7 +263,7 @@ Auth header: `Authorization: Bearer <token>`
 | POST | `/auth/login` | – | `{email, password}` → token + user |
 | GET | `/auth/me` | user | current user |
 | GET | `/items/categories` | – | list of item kinds |
-| GET | `/items` | – | `?type=lost|found&category=&status=open|resolved|all&q=&page=&page_size=` |
+| GET | `/items` | – | `?type=lost|found&category=&status=open|resolved|all&q=&place=&days=&page=&page_size=` |
 | GET | `/items/mine` | user | my posts |
 | POST | `/items` | user | multipart: `data` = JSON of fields, `photos` = up to 3 files → runs matching |
 | GET | `/items/{id}` | – | item detail (serial hidden) |
@@ -318,7 +319,7 @@ Auth header: `Authorization: Bearer <token>`
 
 Frontend: `VITE_API_URL` (build-time) if the API lives on another domain; otherwise `/api` is proxied by Vite (dev) or nginx (Docker).
 
-**Campus places** suggestions and the default map centre are plain constants: `frontend/src/pages/PostItem.jsx` (`CAMPUS_PLACES`) and `frontend/src/components/LocationMap.jsx` (`DEFAULT_CENTER`). Item categories are in `backend/app/models.py` (`CATEGORIES`).
+**Campus places** suggestions and the default map centre are plain constants: `frontend/src/lib/catalog.js` (`PLACES`) and `frontend/src/components/LocationMap.jsx` (`DEFAULT_CENTER`). Item categories are in `backend/app/models.py` (`CATEGORIES`), with their names and icons in `frontend/src/lib/catalog.js`.
 
 ---
 

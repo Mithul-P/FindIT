@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { api, getToken, setToken } from "./api";
 
 const AuthCtx = createContext(null);
@@ -6,33 +6,15 @@ const AuthCtx = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(!!getToken());
-  const [unread, setUnread] = useState(0);
-
-  const refreshUnread = useCallback(async () => {
-    if (!getToken()) return setUnread(0);
-    try {
-      const r = await api.unread();
-      setUnread(r.unread);
-    } catch {
-      /* ignore */
-    }
-  }, []);
 
   useEffect(() => {
     if (!getToken()) return;
     api
       .me()
       .then(setUser)
-      .catch(() => setToken(null))
+      .catch(() => {}) // an expired login signs itself out below; anything else keeps the token for next time
       .finally(() => setLoading(false));
   }, []);
-
-  useEffect(() => {
-    if (!user) return;
-    refreshUnread();
-    const t = setInterval(refreshUnread, 20000); // poll the bell every 20s
-    return () => clearInterval(t);
-  }, [user, refreshUnread]);
 
   // Login, sign-up, email verification and password reset all answer with either
   // a token (signed in) or { verification_required, email } (enter the emailed code).
@@ -50,11 +32,15 @@ export function AuthProvider({ children }) {
   const logout = () => {
     setToken(null);
     setUser(null);
-    setUnread(0);
   };
 
+  useEffect(() => {
+    window.addEventListener("findit:signed-out", logout);
+    return () => window.removeEventListener("findit:signed-out", logout);
+  }, []);
+
   return (
-    <AuthCtx.Provider value={{ user, loading, login, register, verifyEmail, resetPassword, logout, unread, refreshUnread }}>
+    <AuthCtx.Provider value={{ user, loading, login, register, verifyEmail, resetPassword, logout }}>
       {children}
     </AuthCtx.Provider>
   );
