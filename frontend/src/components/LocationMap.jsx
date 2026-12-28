@@ -1,14 +1,14 @@
 import { useEffect } from "react";
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+import marker from "leaflet/dist/images/marker-icon.png";
+import marker2x from "leaflet/dist/images/marker-icon-2x.png";
+import shadow from "leaflet/dist/images/marker-shadow.png";
 
-// Fix default marker icons under Vite (Leaflet's asset paths break with bundlers)
+// Leaflet looks for its marker images next to its stylesheet, which bundling moves.
 delete L.Icon.Default.prototype._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
-  iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
-  shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
-});
+L.Icon.Default.mergeOptions({ iconRetinaUrl: marker2x, iconUrl: marker, shadowUrl: shadow });
 
 // Default map centre. Change DEFAULT_CENTER to your campus / city.
 export const DEFAULT_CENTER = [12.9716, 79.9412];
@@ -34,9 +34,9 @@ function Recenter({ pos }) {
  * pos:   [lat, lng] | null
  * onPick: (pos) => void   — when provided the map is editable (click to place pin)
  */
-export default function LocationMap({ pos, onPick, height = 260, className = "" }) {
+export default function LocationMap({ pos, onPick, height = 260 }) {
   return (
-    <div className={`rounded-xl overflow-hidden border border-slate-200 ${className}`} style={{ height }}>
+    <div className="map" style={{ height }}>
       <MapContainer center={pos || DEFAULT_CENTER} zoom={pos ? 16 : 14} style={{ height: "100%", width: "100%" }} scrollWheelZoom={!!onPick}>
         <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
         {pos && <Marker position={pos} />}

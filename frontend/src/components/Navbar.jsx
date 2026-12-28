@@ -1,80 +1,114 @@
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Bell, House, LayoutList, LogOut, MessagesSquare, Plus, Search, ShieldCheck, SunMoon } from "lucide-react";
 import { useAuth } from "../lib/auth";
-import { Bell, Plus } from "lucide-react";
+import { useInbox } from "../lib/inbox";
+import { initials } from "../lib/format";
+import { toggleTheme } from "../lib/theme";
 
-const link = ({ isActive }) => `nav-link ${isActive ? "active" : ""}`;
+export function Logo() {
+  return (
+    <Link className="logo" to="/" aria-label="FindIt home">
+      <svg viewBox="0 0 34 30" aria-hidden="true">
+        <rect x="1.5" y="1.5" width="19" height="19" rx="6.5" fill="none" stroke="currentColor" strokeWidth="3" />
+        <rect x="12" y="9" width="21" height="21" rx="7.5" fill="currentColor" />
+      </svg>
+      FindIt
+    </Link>
+  );
+}
+
+const Count = ({ n }) => (n > 0 ? <em>{n > 99 ? "99+" : n}</em> : null);
 
 export default function Navbar() {
-  const loc = useLocation();
-  const type = loc.pathname === "/browse" ? new URLSearchParams(loc.search).get("type") : null;
-  const typeLink = (t) => () => `nav-link ${type === t ? "active" : ""}`;
-  const { user, logout, unread } = useAuth();
+  const { user } = useAuth();
+  const { jobs, unread } = useInbox();
   const nav = useNavigate();
+  const loc = useLocation();
+
+  // The small search pill stands in for the big bar once that has scrolled away.
+  const backToSearch = () => {
+    if (loc.pathname !== "/" && loc.pathname !== "/browse") return nav("/browse");
+    scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    document.getElementById("find-q")?.focus({ preventScroll: true });
+  };
+
   return (
-    <header className="site-header">
-      <div className="max-w-6xl mx-auto px-4 h-16 flex items-center gap-2">
-        <Link to="/" className="flex items-center gap-2 mr-4">
-          <span className="logo-mark">F</span>
-          <span className="font-display font-semibold text-lg">FindIt</span>
-        </Link>
-        <nav className="hidden md:flex items-center gap-1">
-          <NavLink to="/browse?type=lost" className={typeLink("lost")}>Lost</NavLink>
-          <NavLink to="/browse?type=found" className={typeLink("found")}>Found</NavLink>
-          {user && <NavLink to="/my" className={link}>My posts</NavLink>}
-          {user && <NavLink to="/matches" className={link}>Matches</NavLink>}
-          {user?.is_admin && <NavLink to="/admin" className={link}>Admin</NavLink>}
+    <header className="nav">
+      <Logo />
+      {user && (
+        <nav aria-label="Main">
+          <NavLink to="/" end>Home</NavLink>
+          <NavLink to="/browse">Browse</NavLink>
+          <NavLink to="/matches">Matches<Count n={jobs.length} /></NavLink>
         </nav>
-        <div className="ml-auto flex items-center gap-2">
-          {user ? (
-            <>
-              <Link to="/post" className="btn-primary"><Plus className="icon" /> Post item</Link>
-              <Link to="/notifications" className="relative p-2 rounded-lg transition-colors duration-150 hover:bg-slate-100" title="Notifications" aria-label="Notifications">
-                <Bell className="w-5 h-5 text-slate-600" strokeWidth={1.75} />
-                {unread > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 bg-lost text-white text-[10px] font-semibold tabular-nums rounded-full min-w-[18px] h-[18px] grid place-items-center px-1">
-                    {unread > 99 ? "99+" : unread}
-                  </span>
-                )}
-              </Link>
-              <div className="hidden sm:flex items-center gap-3 ml-1">
-                <span className="text-sm font-medium text-slate-700">{user.name}</span>
-                <button
-                  className="text-sm text-slate-500 hover:text-slate-800"
-                  onClick={() => {
-                    logout();
-                    nav("/");
-                  }}
-                >
-                  Logout
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <Link to="/login" className="px-3 py-2 text-sm font-medium text-slate-600 transition-colors duration-150 hover:text-slate-900">Log in</Link>
-              <Link to="/register" className="btn-primary">Sign up</Link>
-            </>
-          )}
-        </div>
-      </div>
-      <nav className="md:hidden flex items-center gap-1 px-4 pb-2 overflow-x-auto">
-        <NavLink to="/browse?type=lost" className={typeLink("lost")}>Lost</NavLink>
-        <NavLink to="/browse?type=found" className={typeLink("found")}>Found</NavLink>
-        {user && <NavLink to="/my" className={link}>My posts</NavLink>}
-        {user && <NavLink to="/matches" className={link}>Matches</NavLink>}
-        {user?.is_admin && <NavLink to="/admin" className={link}>Admin</NavLink>}
-        {user && (
-          <button
-            className="sm:hidden ml-auto px-3 py-2 text-sm text-slate-500 hover:text-slate-800 shrink-0"
-            onClick={() => {
-              logout();
-              nav("/");
-            }}
-          >
-            Logout
-          </button>
+      )}
+      <button className="mini" onClick={backToSearch} tabIndex={-1} aria-hidden="true">
+        <b>Search campus</b><span>Anywhere</span><span>Any time</span><i><Search className="i" /></i>
+      </button>
+      <div className="nav-end">
+        {user ? (
+          <>
+            <Link className="quiet post" to="/post">Post an item</Link>
+            <NavLink className="icon bell" to="/notifications" aria-label={`Alerts, ${unread} unread`}><Bell className="i" /><Count n={unread} /></NavLink>
+            <Account key={loc.pathname} />
+          </>
+        ) : (
+          <>
+            <button className="icon" onClick={toggleTheme} aria-label="Switch between light and dark"><SunMoon className="i" /></button>
+            <Link className="quiet" to="/login">Log in</Link>
+            <Link className="btn small" to="/register">Sign up</Link>
+          </>
         )}
-      </nav>
+      </div>
     </header>
+  );
+}
+
+function Account() {
+  const { user, logout } = useAuth();
+  const nav = useNavigate();
+  const [open, setOpen] = useState(false);
+  const box = useRef(), button = useRef();
+  useEffect(() => {
+    if (!open) return;
+    const away = (e) => { if (!box.current.contains(e.target)) setOpen(false); };
+    const esc = (e) => { if (e.key === "Escape") { setOpen(false); button.current.focus(); } };
+    document.addEventListener("click", away);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("click", away); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  return (
+    <div className="me" ref={box}>
+      <button ref={button} className="avatar" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Your account">{initials(user.name)}</button>
+      {open && (
+        <div className="menu">
+          <p><b>{user.name}</b><br />{user.email}</p>
+          <Link to="/my"><LayoutList className="i" />Your posts</Link>
+          {user.is_admin && <Link to="/admin"><ShieldCheck className="i" />Admin</Link>}
+          <button onClick={toggleTheme}><SunMoon className="i" />Light or dark</button>
+          <button onClick={() => { nav("/"); logout(); }}><LogOut className="i" />Log out</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Bottom bar on phones. */
+export function Tabs() {
+  const { user } = useAuth();
+  const { jobs, unread } = useInbox();
+  if (!user) return null;
+  const tab = (to, Icon, label, n) => (
+    <NavLink to={to} end={to === "/"}><span><Icon className="i" /><Count n={n} /></span>{label}</NavLink>
+  );
+  return (
+    <nav className="tabs" aria-label="Main">
+      {tab("/", House, "Home")}
+      {tab("/browse", Search, "Browse")}
+      {tab("/post", Plus, "Post")}
+      {tab("/matches", MessagesSquare, "Matches", jobs.length)}
+      {tab("/notifications", Bell, "Alerts", unread)}
+    </nav>
   );
 }

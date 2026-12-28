@@ -2,12 +2,12 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from pydantic import ValidationError
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from .. import auth, config, models, schemas
@@ -38,6 +38,8 @@ def list_items(
     category: Optional[str] = None,
     status: str = Query("open", pattern="^(open|resolved|all)$"),
     q: Optional[str] = Query(None, max_length=120),
+    place: Optional[str] = Query(None, max_length=160),
+    days: Optional[int] = Query(None, ge=1, le=3650, description="Lost or found within the last N days"),
     page: int = Query(1, ge=1),
     page_size: int = Query(12, ge=1, le=60),
 ):
@@ -50,6 +52,10 @@ def list_items(
         query = query.filter(models.Item.status == status)
     else:
         query = query.filter(models.Item.status != "removed")
+    if place:
+        query = query.filter(func.lower(models.Item.campus_location) == place.strip().lower())
+    if days:
+        query = query.filter(models.Item.event_date >= date.today() - timedelta(days=days))
     if q:
         # Escape LIKE wildcards so a search for "%" or "_" is literal.
         esc = q.lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
@@ -127,7 +133,10 @@ def update_item(
     if item.owner_id != user.id and not user.is_admin:
         raise HTTPException(403, "Not your post")
     payload = _parse_item_form(data)
-    for k, v in payload.model_dump().items():
+    fields = payload.model_dump()
+    if fields["serial_number"] is None:
+        del fields["serial_number"]  # the form can't show the private serial, so blank means keep it
+    for k, v in fields.items():
         setattr(item, k, v)
 
     try:

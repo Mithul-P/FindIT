@@ -1,85 +1,104 @@
-import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { api, cap } from "../lib/api";
-import ItemCard from "../components/ItemCard";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { api } from "../lib/api";
+import { still, useTitle } from "../lib/ui";
+import { CategoryBar, FindBar } from "../components/Search";
+import { Problem, Tile, TilesLoading } from "../components/Items";
+
+const PER_PAGE = 24;
+const KEYS = ["type", "category", "status", "q", "place", "days", "page"];
 
 export default function Browse() {
+  useTitle("Browse");
   const [params, setParams] = useSearchParams();
-  const type = params.get("type") || "";
-  const category = params.get("category") || "";
-  const status = params.get("status") || "open";
-  const q = params.get("q") || "";
-  const page = Number(params.get("page") || 1);
+  const at = Object.fromEntries(KEYS.map((k) => [k, params.get(k) || ""]));
+  const [bar, setBar] = useState({ q: at.q, place: at.place, days: at.days });
+  const [data, setData] = useState(null);
+  const [err, setErr] = useState("");
+  const typing = useRef();
+  const query = params.toString();
 
-  const [cats, setCats] = useState([]);
-  const [data, setData] = useState({ items: [], total: 0, page_size: 12 });
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState(q);
+  const load = useCallback(() => {
+    let live = true;
+    setErr("");
+    const ask = { page_size: PER_PAGE, page: 1, status: "open" };
+    KEYS.forEach((k) => { if (at[k]) ask[k] = at[k]; });
+    api.items(ask).then((r) => live && setData(r), (e) => live && setErr(e.message));
+    return () => { live = false; };
+  }, [query]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(load, [load]);
+  // Back, forward and links change the address: keep the bar in step with it.
+  useEffect(() => setBar((b) => (b.q.trim() === at.q && b.place === at.place && b.days === at.days ? b : { q: at.q, place: at.place, days: at.days })), [query]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => clearTimeout(typing.current), []);
 
-  useEffect(() => {
-    api.categories().then(setCats).catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    setLoading(true);
-    const p = { page, page_size: 12, status };
-    if (type) p.type = type;
-    if (category) p.category = category;
-    if (q) p.q = q;
-    api.items(p).then(setData).finally(() => setLoading(false));
-  }, [type, category, status, q, page]);
-
-  const set = (patch) => {
-    const next = new URLSearchParams(params);
-    Object.entries(patch).forEach(([k, v]) => (v ? next.set(k, v) : next.delete(k)));
-    if (!("page" in patch)) next.delete("page");
-    setParams(next);
+  const set = (patch, replace = false) => {
+    clearTimeout(typing.current);
+    const next = { ...at, page: "", ...patch };
+    setParams(Object.entries(next).filter(([, v]) => v), { replace });
   };
-  const pages = Math.max(1, Math.ceil(data.total / data.page_size));
+  const edit = (next) => {
+    setBar(next);
+    const go = () => set({ ...next, q: next.q.trim() }, true);
+    clearTimeout(typing.current);
+    if (next.q !== bar.q) typing.current = setTimeout(go, 250); else go();
+  };
+  const turn = (page) => { set({ page: String(page) }); scrollTo({ top: 0, behavior: "instant" }); };
 
+  const tiles = useRef();
+  useGlide(tiles, data);
+  const n = data?.total, page = data?.page || 1, pages = data ? Math.max(1, Math.ceil(n / data.page_size)) : 1;
+  const kind = at.status === "resolved" ? "returned" : at.status === "all" ? "" : "open";
   return (
-    <div>
-      <div className="flex flex-wrap items-end gap-3 mb-5">
-        <div className="flex rounded-xl bg-slate-100 p-1">
-          {[["", "All"], ["lost", "Lost"], ["found", "Found"]].map(([v, l]) => (
-            <button key={v} onClick={() => set({ type: v })}
-              className={`px-4 py-1.5 rounded-lg text-sm font-medium ${type === v ? "bg-white shadow text-slate-900" : "text-slate-600"}`}>
-              {l}
-            </button>
-          ))}
+    <>
+      <FindBar value={bar} onChange={edit} onSubmit={() => { set({ ...bar, q: bar.q.trim() }, true); document.activeElement.blur(); }} />
+      <CategoryBar key={at.category} value={at.category} onPick={(category) => set({ category })} />
+      <div className="page">
+        <div className="head">
+          <h1 tabIndex={-1} role="status">
+            {!data ? "Looking" : n ? `${n} ${kind} ${n === 1 ? "post" : "posts"}${at.place ? ` at ${at.place}` : " on campus"}` : "Nothing matches that yet"}
+          </h1>
+          <div className="narrow">
+            <label className="pick"><span className="sr">Status</span>
+              <select value={at.status} onChange={(e) => set({ status: e.target.value })}>
+                <option value="">Still open</option><option value="resolved">Returned</option><option value="all">Open and returned</option>
+              </select>
+            </label>
+            <div className="seg" role="group" aria-label="Type">
+              {[["", "All"], ["lost", "Lost"], ["found", "Found"]].map(([v, l]) => <button key={v} aria-pressed={at.type === v} onClick={() => set({ type: v })}>{l}</button>)}
+            </div>
+          </div>
         </div>
-        <select className="input w-44" value={category} onChange={(e) => set({ category: e.target.value })}>
-          <option value="">All categories</option>
-          {cats.map((c) => <option key={c} value={c}>{cap(c)}</option>)}
-        </select>
-        <select className="input w-36" value={status} onChange={(e) => set({ status: e.target.value })}>
-          <option value="open">Open</option>
-          <option value="resolved">Resolved</option>
-          <option value="all">All</option>
-        </select>
-        <form className="flex gap-2 flex-1 min-w-[220px]" onSubmit={(e) => { e.preventDefault(); set({ q: search }); }}>
-          <input className="input flex-1" placeholder="Search title, brand, colour, place…" value={search} onChange={(e) => setSearch(e.target.value)} />
-          <button className="btn-primary">Search</button>
-        </form>
+        {err && <Problem text={err} onRetry={load} />}
+        {n === 0 && !err && <p className="calm"><Link to="/post">Post it</Link> and we’ll alert you when something turns up.</p>}
+        <div className="tiles" ref={tiles}>{data ? data.items.map((i) => <Tile key={i.id} item={i} />) : !err && <TilesLoading n={12} />}</div>
+        {pages > 1 && (
+          <div className="pager">
+            <button className="btn small ghost" disabled={page <= 1} onClick={() => turn(page - 1)}>Newer</button>
+            <span>Page {page} of {pages}</span>
+            <button className="btn small ghost" disabled={page >= pages} onClick={() => turn(page + 1)}>Older</button>
+          </div>
+        )}
       </div>
-
-      <p className="text-sm text-slate-500 mb-3">{data.total} item{data.total !== 1 && "s"}</p>
-      {loading ? (
-        <p className="text-slate-500">Loading…</p>
-      ) : data.items.length === 0 ? (
-        <div className="card p-10 text-center text-slate-500">No items match these filters.</div>
-      ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {data.items.map((i) => <ItemCard key={i.id} item={i} />)}
-        </div>
-      )}
-      {pages > 1 && (
-        <div className="flex justify-center gap-2 mt-6">
-          <button disabled={page <= 1} className="btn-ghost" onClick={() => set({ page: String(page - 1) })}>← Prev</button>
-          <span className="px-3 py-2 text-sm text-slate-600">Page {page} / {pages}</span>
-          <button disabled={page >= pages} className="btn-ghost" onClick={() => set({ page: String(page + 1) })}>Next →</button>
-        </div>
-      )}
-    </div>
+    </>
   );
+}
+
+/** Tiles slide to their new places when the filters change, and new ones fade in. */
+function useGlide(box, data) {
+  const was = useRef(null);
+  useLayoutEffect(() => {
+    if (!data) return;
+    const now = new Map([...box.current.children].map((el) => [el.dataset.id, el]));
+    const places = new Map();
+    now.forEach((el, id) => places.set(id, { x: el.offsetLeft, y: el.offsetTop }));
+    if (was.current && !still()) {
+      const how = { duration: 300, easing: "cubic-bezier(.23,1,.32,1)" };
+      now.forEach((el, id) => {
+        const a = was.current.get(id), b = places.get(id);
+        if (!a) el.animate([{ opacity: 0, transform: "scale(.96)" }, { opacity: 1, transform: "none" }], how);
+        else if (a.x !== b.x || a.y !== b.y) el.animate([{ transform: `translate(${a.x - b.x}px,${a.y - b.y}px)` }, { transform: "none" }], how);
+      });
+    }
+    was.current = places;
+  }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
 }

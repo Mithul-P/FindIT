@@ -1,195 +1,173 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { api, cap, photoSrc } from "../lib/api";
+import { Camera, LockKeyhole, X } from "lucide-react";
+import { api, photoSrc } from "../lib/api";
+import { compressImage } from "../lib/image";
+import { useInbox } from "../lib/inbox";
+import { useBackdrop, useTitle, useUi } from "../lib/ui";
+import { CATEGORIES, COLOURS, PLACES } from "../lib/catalog";
+import { cap, pct, today } from "../lib/format";
+import Field from "../components/Field";
 import LocationMap from "../components/LocationMap";
-import { X } from "lucide-react";
-import { compressImage } from "../lib/image.js";
+import { Problem } from "../components/Items";
 
-// Named places on your campus — edit this list freely (used as suggestions).
-const CAMPUS_PLACES = [
-  "Central Library", "Canteen", "Sports Ground", "Gym", "Admin Block", "Main Gate", "Bus Stop",
-  "Hostel Block A", "Hostel Block B", "Hostel Block C", "Lecture Hall 1", "Lecture Hall 2",
-  "Computer Lab", "Auditorium", "Parking", "Cafeteria",
-];
-const COLOURS = ["black", "white", "grey", "silver", "brown", "red", "blue", "green", "yellow", "pink", "purple", "orange", "gold", "multi"];
-
-const empty = {
-  type: "lost", title: "", category: "", description: "", colour: "", brand: "", marks: "", serial_number: "",
-  event_date: new Date().toISOString().slice(0, 10), location_text: "", campus_location: "", lat: null, lng: null,
-};
+const MAX_PHOTOS = 3;
+const OPTIONAL = ["colour", "brand", "marks", "serial_number", "location_text", "campus_location", "event_date"];
+const blank = (sp) => ({
+  type: sp.get("type") === "found" ? "found" : "lost", category: CATEGORIES[sp.get("category")] ? sp.get("category") : "",
+  title: "", description: "", colour: "", brand: "", marks: "", serial_number: "",
+  event_date: today(), location_text: "", campus_location: "", lat: null, lng: null,
+});
 
 export default function PostItem() {
   const { id } = useParams(); // present when editing
   const [sp] = useSearchParams();
   const nav = useNavigate();
-  const [cats, setCats] = useState([]);
-  const [form, setForm] = useState({ ...empty, type: sp.get("type") === "found" ? "found" : "lost" });
-  const [files, setFiles] = useState([]);
-  const [existing, setExisting] = useState([]); // photos already on the item (edit mode)
-  const [removeIds, setRemoveIds] = useState([]);
-  const [usePin, setUsePin] = useState(false);
+  const { toast } = useUi();
+  const { refresh } = useInbox();
+  const [form, setForm] = useState(id ? null : () => blank(sp));
+  const [photos, setPhotos] = useState([]); // { id, url } already saved, or { file, url } just picked
+  const [removed, setRemoved] = useState([]);
+  const [pinned, setPinned] = useState(false);
+  const [errors, setErrors] = useState({});
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const fileRef = useRef();
+  const picked = useRef([]);
+  useTitle(id ? "Edit post" : "Post an item");
+  useBackdrop(photos[0]?.url);
 
   useEffect(() => {
-    api.categories().then(setCats);
-    if (id) {
-      api.item(id).then((it) => {
-        setForm({
-          type: it.type, title: it.title, category: it.category, description: it.description || "", colour: it.colour || "",
-          brand: it.brand || "", marks: it.marks || "", serial_number: "", event_date: it.event_date || "",
-          location_text: it.location_text || "", campus_location: it.campus_location || "", lat: it.lat, lng: it.lng,
-        });
-        setExisting(it.photos);
-        setUsePin(it.lat != null);
-      });
-    }
-  }, [id]);
+    if (!id) return;
+    api.item(id).then((it) => {
+      const f = blank(sp);
+      Object.keys(f).forEach((k) => { f[k] = it[k] ?? (k === "lat" || k === "lng" ? null : ""); });
+      setForm(f);
+      setPhotos(it.photos.map((p) => ({ id: p.id, url: photoSrc(p.url) })));
+      setPinned(it.lat != null);
+    }).catch((e) => setErr(e.message));
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => picked.current.forEach(URL.revokeObjectURL), []);
 
-  const f = (k) => (e) => setForm({ ...form, [k]: e.target.value });
-  const previews = files.map((x) => URL.createObjectURL(x));
-  const maxPhotos = 3 - (existing.length - removeIds.length);
+  if (!form) return <div className="page" aria-busy={!err}>{err && <Problem text={err} />}</div>;
 
-  const onFiles = (e) => {
-    const picked = Array.from(e.target.files || []);
-    setFiles((prev) => [...prev, ...picked].slice(0, maxPhotos));
+  const set = (patch) => { setForm((f) => ({ ...f, ...patch })); setErrors((e) => (Object.keys(patch).some((k) => e[k]) ? { ...e, ...Object.fromEntries(Object.keys(patch).map((k) => [k, ""])) } : e)); };
+  const bind = (k) => ({ id: `p-${k}`, value: form[k], onChange: (e) => set({ [k]: e.target.value }), error: errors[k] });
+  const addPhotos = (e) => {
+    const add = [...e.target.files].slice(0, MAX_PHOTOS - photos.length).map((file) => ({ file, url: URL.createObjectURL(file) }));
     e.target.value = "";
+    picked.current.push(...add.map((p) => p.url));
+    setPhotos([...photos, ...add]);
+  };
+  const dropPhoto = (p) => {
+    setPhotos(photos.filter((x) => x !== p));
+    if (p.id) setRemoved([...removed, p.id]);
   };
 
   const submit = async (e) => {
     e.preventDefault();
     setErr("");
-    if (!form.category) return setErr("Please choose what kind of item it is.");
+    const bad = {
+      title: form.title.trim().length < 3 ? "Say what the item is, in at least 3 letters" : "",
+      category: form.category ? "" : "Pick a category",
+      event_date: form.event_date > today() ? "The date can’t be in the future" : "",
+    };
+    setErrors(bad);
+    const wrong = Object.keys(bad).find((k) => bad[k]);
+    if (wrong) return document.querySelector(wrong === "category" ? "[name=category]" : `#p-${wrong}`).focus();
     setBusy(true);
     try {
       const data = { ...form };
-      ["colour", "brand", "marks", "serial_number", "location_text", "campus_location", "event_date"].forEach((k) => {
-        if (!data[k]) data[k] = null;
-      });
-      if (!usePin) { data.lat = null; data.lng = null; }
-      const small = await Promise.all(files.map((x) => compressImage(x)));
-      const item = id ? await api.updateItem(id, data, small, removeIds) : await api.createItem(data, small);
-      nav(`/items/${item.id}`);
+      OPTIONAL.forEach((k) => { data[k] = data[k]?.trim() || null; });
+      if (!pinned) data.lat = data.lng = null;
+      const files = await Promise.all(photos.filter((p) => p.file).map((p) => compressImage(p.file)));
+      const item = id ? await api.updateItem(id, data, files, removed) : await api.createItem(data, files);
+      refresh();
+      const best = !id && item.best_match_score >= 0.5 ? (await api.itemMatches(item.id).catch(() => []))[0] : null;
+      if (best) { toast(`Posted. We found a ${pct(best.score)}% match.`); nav(`/matches/${best.id}`, { replace: true }); }
+      else { toast(id ? "Changes saved" : "Posted. We’ll alert you when something matches."); nav(`/items/${item.id}`, { replace: true }); }
     } catch (ex) {
       setErr(ex.message);
-    } finally {
       setBusy(false);
     }
   };
 
+  const checks = [["Look", photos.length || form.title.trim()], ["Colour", form.colour], ["Brand", form.brand], ["Date", form.event_date], ["Place", form.campus_location || (pinned && form.lat != null)]];
+  const ready = checks.filter(([, on]) => on).length, left = MAX_PHOTOS - photos.length;
   return (
-    <form onSubmit={submit} className="max-w-3xl mx-auto space-y-6">
-      <h1 className="text-2xl font-semibold">{id ? "Edit post" : "Post an item"}</h1>
-
-      <div className="flex rounded-xl bg-slate-100 p-1 w-fit">
-        {["lost", "found"].map((t) => (
-          <button type="button" key={t} onClick={() => setForm({ ...form, type: t })}
-            className={`px-6 py-2 rounded-lg font-semibold text-sm ${form.type === t ? (t === "lost" ? "bg-lost text-white" : "bg-found text-white") : "text-slate-600"}`}>
-            I {t} this
-          </button>
-        ))}
-      </div>
-
-      <Card title="What is it?">
-        <Field label="Title *"><input required className="input" placeholder="e.g. Black Wildcraft backpack" value={form.title} onChange={f("title")} /></Field>
-        <div className="grid sm:grid-cols-2 gap-4">
-          <Field label="Kind of item *">
-            <select required className="input" value={form.category} onChange={f("category")}>
-              <option value="">Choose…</option>
-              {cats.map((c) => <option key={c} value={c}>{cap(c)}</option>)}
-            </select>
-          </Field>
-          <Field label="Colour">
-            <input className="input" list="colours" placeholder="e.g. black" value={form.colour} onChange={f("colour")} />
-            <datalist id="colours">{COLOURS.map((c) => <option key={c} value={c} />)}</datalist>
-          </Field>
+    <div className="page poster">
+      <form onSubmit={submit} noValidate>
+        <h1 tabIndex={-1}>{id ? "Edit post" : "Post an item"}</h1>
+        <div className="seg two" role="group" aria-label="Lost or found">
+          {[["lost", "I lost it"], ["found", "I found it"]].map(([t, l]) => <button type="button" key={t} aria-pressed={form.type === t} onClick={() => set({ type: t })}>{l}</button>)}
         </div>
-        <Field label="Brand / model"><input className="input" placeholder="e.g. Apple iPhone 13, Fossil, Wildcraft" value={form.brand} onChange={f("brand")} /></Field>
-        <Field label="Description">
-          <textarea className="input min-h-[90px]" placeholder="Describe it the way you'd describe a photo of it: size, material, what was inside, condition…" value={form.description} onChange={f("description")} />
-        </Field>
-        <Field label="Distinguishing marks (public)"><input className="input" placeholder="Stickers, scratches, engravings, keychains…" value={form.marks} onChange={f("marks")} /></Field>
-        <Field label="Serial / ID number (private — never shown, only used to verify a claim)">
-          <input className="input" placeholder={id ? "Leave blank to keep the current one" : "e.g. IMEI, laptop serial, ID card number"} value={form.serial_number} onChange={f("serial_number")} />
-        </Field>
-      </Card>
 
-      <Card title={form.type === "lost" ? "When & where did you lose it?" : "When & where did you find it?"}>
-        <div className="grid sm:grid-cols-2 gap-4">
-          <Field label="Date"><input type="date" className="input" max={new Date().toISOString().slice(0, 10)} value={form.event_date || ""} onChange={f("event_date")} /></Field>
-          <Field label="Place on campus">
-            <input className="input" list="places" placeholder="e.g. Central Library" value={form.campus_location} onChange={f("campus_location")} />
-            <datalist id="places">{CAMPUS_PLACES.map((p) => <option key={p} value={p} />)}</datalist>
-          </Field>
-        </div>
-        <Field label="More detail about the location"><input className="input" placeholder="e.g. 2nd floor reading hall, near the window seats" value={form.location_text} onChange={f("location_text")} /></Field>
-        <label className="flex items-center gap-2 text-sm cursor-pointer">
-          <input type="checkbox" checked={usePin} onChange={(e) => setUsePin(e.target.checked)} />
-          Also pin it on a map (optional — improves matching by distance)
-        </label>
-        {usePin && (
-          <div>
-            <LocationMap pos={form.lat != null ? [form.lat, form.lng] : null} onPick={([lat, lng]) => setForm({ ...form, lat, lng })} />
-            <div className="flex items-center gap-3 mt-2 text-xs text-slate-500">
-              <span>{form.lat != null ? `Pinned at ${form.lat.toFixed(5)}, ${form.lng.toFixed(5)}` : "Click on the map to place the pin"}</span>
-              <button type="button" className="text-brand-600 font-medium" onClick={() => navigator.geolocation?.getCurrentPosition((p) => setForm({ ...form, lat: p.coords.latitude, lng: p.coords.longitude }))}>
-                Use my current location
-              </button>
-              {form.lat != null && <button type="button" className="text-slate-500" onClick={() => setForm({ ...form, lat: null, lng: null })}>Clear pin</button>}
-            </div>
+        {photos.length > 0 && (
+          <div className="shots">
+            {photos.map((p, i) => <div key={p.url}><img src={p.url} alt={`Photo ${i + 1}`} /><button type="button" onClick={() => dropPhoto(p)} aria-label={`Remove photo ${i + 1}`}><X className="i" /></button></div>)}
           </div>
         )}
-      </Card>
+        {left > 0 && (
+          <div className="drop">
+            <input type="file" id="p-photos" accept="image/jpeg,image/png,image/webp" multiple onChange={addPhotos} />
+            <label htmlFor="p-photos"><Camera className="i" /><span><b>{photos.length ? "Add another photo" : "Add a photo"}</b><small>{photos.length ? `${left} more ${left === 1 ? "fits" : "fit"}` : "Matching works best with one. Up to 3."}</small></span></label>
+          </div>
+        )}
 
-      <Card title="Photos (up to 3)">
-        <p className="text-sm text-slate-500">Clear, well-lit photos of the item itself give the best matches. JPEG, PNG or WebP. Photos are resized before upload.</p>
-        <div className="flex flex-wrap gap-3">
-          {existing.filter((p) => !removeIds.includes(p.id)).map((p) => (
-            <Thumb key={p.id} src={photoSrc(p.url)} onRemove={() => setRemoveIds([...removeIds, p.id])} />
-          ))}
-          {previews.map((src, i) => (
-            <Thumb key={src} src={src} onRemove={() => setFiles(files.filter((_, j) => j !== i))} />
-          ))}
-          {files.length < maxPhotos && (
-            <button type="button" onClick={() => fileRef.current.click()} className="w-28 h-28 rounded-xl border-2 border-dashed border-slate-300 text-slate-500 hover:border-brand-500 hover:text-brand-600 grid place-items-center text-sm">
-              + Add photo
-            </button>
-          )}
+        <Field label="What is it?" placeholder="Black Wildcraft backpack" maxLength={160} {...bind("title")} />
+        <fieldset aria-describedby="category-help">
+          <legend>Category</legend>
+          <div className="chips">
+            {Object.entries(CATEGORIES).map(([k, [name, Icon]]) => (
+              <label key={k}><input type="radio" name="category" value={k} checked={form.category === k} onChange={() => set({ category: k })} /><span><Icon className="i" />{name}</span></label>
+            ))}
+          </div>
+          <p className="help err" id="category-help">{errors.category}</p>
+        </fieldset>
+        <div className="two-up">
+          <Field label="Colour" list="colours" maxLength={60} {...bind("colour")} />
+          <Field label="Brand or model" maxLength={100} {...bind("brand")} />
+          <Field label={form.type === "lost" ? "Date lost" : "Date found"} type="date" max={today()} {...bind("event_date")} />
+          <Field label="Place on campus" list="places" maxLength={160} {...bind("campus_location")} />
         </div>
-        <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={onFiles} />
-      </Card>
+        <datalist id="colours">{COLOURS.map((c) => <option key={c} value={c} />)}</datalist>
+        <datalist id="places">{PLACES.map((c) => <option key={c} value={c} />)}</datalist>
 
-      {err && <div className="rounded-xl bg-red-50 text-red-700 p-3 text-sm">{err}</div>}
-      <div className="flex gap-3">
-        <button className="btn-primary" disabled={busy}>{busy ? "Saving & finding matches…" : id ? "Save changes" : "Post & find matches"}</button>
-        <button type="button" className="btn-ghost" onClick={() => nav(-1)}>Cancel</button>
-      </div>
-    </form>
-  );
-}
+        <details open={!!id}>
+          <summary>More details</summary>
+          <Field area rows={3} label="Description" placeholder="Size, material, condition, what was with it" maxLength={4000} {...bind("description")} />
+          <Field label="Exact spot" placeholder="2nd floor, near the window seats" maxLength={255} {...bind("location_text")} />
+          <Field label="Marks people can see" placeholder="Stickers, scratches, keychains" maxLength={2000} {...bind("marks")} />
+          <Field label="Serial or ID number" maxLength={120} autoComplete="off" placeholder={id ? "Leave blank to keep the current one" : ""}
+            help={<><LockKeyhole className="i" />Never shown. Only used to check a claim.</>} {...bind("serial_number")} />
+          <label className="check"><input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} />Pin it on a map</label>
+          {pinned && (
+            <div className="pinned">
+              <LocationMap pos={form.lat != null ? [form.lat, form.lng] : null} onPick={([lat, lng]) => set({ lat, lng })} />
+              <p className="help">{form.lat != null ? "Pin placed. Tap somewhere else to move it." : "Tap the map to place the pin."}</p>
+              <div className="tools">
+                <button type="button" className="link" onClick={() => navigator.geolocation?.getCurrentPosition(
+                  (p) => set({ lat: p.coords.latitude, lng: p.coords.longitude }), () => toast("Your browser didn’t share a location. Tap the map instead."))}>Use my location</button>
+                {form.lat != null && <button type="button" className="link" onClick={() => set({ lat: null, lng: null })}>Clear pin</button>}
+              </div>
+            </div>
+          )}
+        </details>
 
-function Card({ title, children }) {
-  return (
-    <div className="card p-5 space-y-4">
-      <h2 className="font-semibold text-lg">{title}</h2>
-      {children}
-    </div>
-  );
-}
-function Field({ label, children }) {
-  return (
-    <label className="block">
-      <span className="block text-sm font-medium text-slate-700 mb-1">{label}</span>
-      {children}
-    </label>
-  );
-}
-function Thumb({ src, onRemove }) {
-  return (
-    <div className="relative w-28 h-28">
-      <img src={src} className="w-full h-full object-cover rounded-xl border border-slate-200" alt="" />
-      <button type="button" onClick={onRemove} className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-slate-800 text-white grid place-items-center" aria-label="Remove photo"><X className="w-3.5 h-3.5" /></button>
+        {err && <p className="help err" role="alert">{err}</p>}
+        <button className="btn wide" disabled={busy}>{busy ? "Comparing with every open post" : id ? "Save changes" : "Post and find matches"}</button>
+        {id && <button type="button" className="btn ghost wide" onClick={() => nav(-1)}>Cancel</button>}
+      </form>
+      <aside>
+        <div className="live">
+          <div className="item-pic">{photos[0] ? <img src={photos[0].url} alt="" /> : <Camera className="i" />}</div>
+          <b>{form.title || "Your post"}</b>
+          <p>{cap(form.type)}{form.campus_location && ` at ${form.campus_location}`}</p>
+          <ul className="ready">
+            <li className="sum">{ready} of 5 checks ready</li>
+            {checks.map(([name, on]) => <li key={name} className={on ? "on" : ""}>{name}<span /></li>)}
+          </ul>
+        </div>
+      </aside>
     </div>
   );
 }

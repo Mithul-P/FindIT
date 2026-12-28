@@ -124,7 +124,7 @@ def decide_claim(match_id: int, claim_id: int, payload: schemas.ClaimDecision, d
         for it in (m.lost_item, m.found_item):
             it.status = "resolved"
             it.resolved_at = now
-        notify(db, claim.claimant_id, "claim_decision", "Your claim was accepted 🎉",
+        notify(db, claim.claimant_id, "claim_decision", "Your claim was accepted",
                "Contact details are now visible in the match thread.", f"/matches/{m.id}")
     else:
         notify(db, claim.claimant_id, "claim_decision", "Your claim was rejected",
