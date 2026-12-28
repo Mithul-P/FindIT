@@ -6,7 +6,7 @@ const UiCtx = createContext(null);
 export const useUi = () => useContext(UiCtx);
 export const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Toast messages, the confirm dialog, and the blurred photo behind every page. */
+/** Toast messages, the confirm dialog, and the backdrop behind every page. */
 export function UiProvider({ children }) {
   const [toastText, setToast] = useState("");
   const [up, setUp] = useState(false);
@@ -55,15 +55,14 @@ function Sky({ photo }) {
   useEffect(() => watchTheme(() => setDark(isDark())), []);
   useEffect(() => {
     let live = true;
-    const home = `/backdrop/${dark ? "dark" : "light"}.webp`;
     const show = (src) => live && setLayers((l) => (l.src[l.on] === src ? l : { on: 1 - l.on, src: l.on ? [src, l.src[1]] : [l.src[0], src] }));
-    if (photo) photoBackdrop(photo, dark).then(show, () => show(home));
-    else show(home);
+    if (photo) photoBackdrop(photo, dark).then(show, () => show(""));
+    else show("");
     return () => { live = false; };
   }, [photo, dark]);
   return (
     <div className="sky" aria-hidden="true">
-      {layers.src.map((src, i) => <i key={i} className={i === layers.on ? "on" : ""} style={src ? { backgroundImage: `url("${src}")` } : undefined} />)}
+      {layers.src.map((src, i) => <i key={i} className={`${src ? "" : "plain"}${i === layers.on ? " on" : ""}`} style={src ? { backgroundImage: `url("${src}")` } : undefined} />)}
     </div>
   );
 }

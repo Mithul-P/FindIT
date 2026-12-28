@@ -10,10 +10,8 @@ import { Bars, Duo, Problem, Row, Thumb } from "../components/Items";
 
 const browse = (filters) => `/browse?${new URLSearchParams(Object.entries(filters).filter(([, v]) => v))}`;
 
-// The example pair on the signed-out page, with the scores the matcher gives these two photos.
-const EXAMPLE = {
-  score: 0.97, checks: [0.95, 1, null, 0.97, 1],
-};
+// How much each check counts towards a score, matching the weights on the server.
+const WEIGHTS = [0.6, 0.1, 0.1, 0.1, 0.1];
 
 export default function Home() {
   useTitle("");
@@ -79,9 +77,8 @@ function Invite() {
       <div>
         <h2>Lost something, or picked something up?</h2>
         <p>A photo and a place are enough. FindIt compares it with every open post.</p>
-        <div className="row"><Link className="btn" to="/post?type=lost">I lost something</Link><Link className="btn ghost" to="/post?type=found">I found something</Link></div>
       </div>
-      <img src="/photos/red-backpack-found.webp" alt="" loading="lazy" />
+      <div className="row"><Link className="btn" to="/post?type=lost">I lost something</Link><Link className="btn ghost" to="/post?type=found">I found something</Link></div>
     </section>
   );
 }
@@ -89,16 +86,12 @@ function Invite() {
 function How() {
   return (
     <section className="how">
-      <span className="duo">
-        <img src="/photos/grey-cat-lost.webp" alt="" loading="lazy" /><img src="/photos/grey-cat-found.webp" alt="" loading="lazy" />
-        <b>{pct(EXAMPLE.score)}%</b>
-      </span>
       <div>
         <h2>One photo finds the other</h2>
-        <p>FindIt compares your post with every open one. How it looks counts for 60%. Colour, brand, date and place share the rest.</p>
-        <Bars values={EXAMPLE.checks} />
+        <p>FindIt compares your post with every open one and scores how well they fit. If a detail is blank on either post, it’s skipped.</p>
         <Link className="btn" to="/register">Post what you lost</Link>
       </div>
+      <div><h3>What counts</h3><Bars values={WEIGHTS} /></div>
     </section>
   );
 }

@@ -6,7 +6,6 @@ import { useTitle } from "../lib/ui";
 import Field from "../components/Field";
 
 const RESEND_SECONDS = 60;
-const PHOTOS = ["dog-backpack-lost", "grey-cat-found", "sneaker-lost", "red-backpack-found", "teddy-bear-found", "sunglasses-lost"];
 
 const CHECK = {
   name: (v) => (v.trim().length > 1 ? "" : "Enter your name"),
@@ -175,7 +174,6 @@ function Shell({ title, sub, form, foot, children }) {
   const Tag = form ? "form" : "div";
   return (
     <section className="auth">
-      <div className="auth-pic" aria-hidden="true">{PHOTOS.map((p) => <img key={p} src={`/photos/${p}.webp`} alt="" />)}</div>
       <div className="auth-form">
         <Tag {...(form && { onSubmit: form.onSubmit, noValidate: true })}>
           <h1 tabIndex={-1}>{title}</h1>

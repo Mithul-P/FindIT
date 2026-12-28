@@ -18,6 +18,15 @@ body {
   opacity: 0;
   transition: opacity 700ms ease;
 }
+/* Pages without a photo of their own */
+.sky .plain {
+  background:
+    radial-gradient(42% 62% at 28% 22%, light-dark(#9fe6f6, #1b4a59), transparent),
+    radial-gradient(38% 60% at 74% 46%, light-dark(#c9c6f3, #35305c), transparent),
+    radial-gradient(40% 50% at 96% 4%, light-dark(#d6c9ba, #46403a), transparent),
+    radial-gradient(50% 50% at 50% 104%, light-dark(#bfe0ea, #1d3a4c), transparent),
+    light-dark(#dfe3e8, #1c2329);
+}
 .sky i.on {
   opacity: 1;
 }
@@ -37,7 +46,7 @@ body {
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  background: var(--pane);
+  background: light-dark(#ffffff94, #1f2528b8);
   box-shadow: var(--edge), var(--drop);
   -webkit-backdrop-filter: var(--blur);
   backdrop-filter: var(--blur);
@@ -183,17 +192,8 @@ body {
   background: var(--pane);
   box-shadow: var(--edge), var(--drop);
 }
-.call {
-  padding: 10px;
-}
-.call img {
-  border-radius: 23px;
-}
 .how {
-  padding: 10px clamp(10px, 4vw, 56px) 10px 10px;
-}
-.how .duo {
-  border-radius: 23px;
+  padding: clamp(28px, 4vw, 56px);
 }
 .rows a {
   margin: 0;
@@ -295,9 +295,6 @@ blockquote,
 .auth {
   min-height: calc(100dvh - 176px);
 }
-.auth-pic {
-  padding: 0 max(12px, calc(var(--gut) - 24px)) 12px;
-}
 .auth-form {
   border-radius: 36px;
   background: light-dark(#ffffffb0, #1a1f22b0);
@@ -398,7 +395,7 @@ blockquote,
     padding: 8px 6px;
     border: 0;
     border-radius: 30px;
-    background: light-dark(#ffffff9e, #1f2528a6);
+    background: light-dark(#ffffff9e, #1f2528b8);
     box-shadow: var(--edge), var(--drop);
     -webkit-backdrop-filter: var(--blur);
     backdrop-filter: var(--blur);
@@ -428,11 +425,9 @@ blockquote,
   .item > .item-pic {
     box-shadow: 0 0 0 6px var(--pane);
   }
+  .call,
   .how {
-    padding: 10px 10px 24px;
-  }
-  .how > div {
-    padding: 0 14px;
+    padding: 26px 24px;
   }
   .v-matches .threads {
     margin: 0 12px;
@@ -481,9 +476,6 @@ blockquote,
   .auth {
     min-height: 0;
   }
-  .auth-pic {
-    padding: 0 12px;
-  }
   .auth-form {
     margin: 12px;
     padding: 26px 20px 28px;
@@ -492,9 +484,6 @@ blockquote,
     box-shadow: var(--edge), var(--drop);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-  }
-  .call {
-    padding: 8px 8px 0;
   }
   footer {
     margin: 0 12px 12px;

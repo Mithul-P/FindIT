@@ -771,13 +771,13 @@ button {
 }
 .call {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 38%;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px 48px;
+  padding: clamp(28px, 4vw, 56px);
   border-radius: 28px;
   overflow: clip;
   background: var(--wash);
-}
-.call > div {
-  padding: clamp(28px, 4vw, 60px);
 }
 .call h2 {
   font-size: clamp(26px, 2.7vw, 38px);
@@ -785,38 +785,27 @@ button {
   line-height: 1.12;
 }
 .call p {
-  margin: 12px 0 26px;
+  margin-top: 12px;
   font-size: 18px;
   max-width: 44ch;
 }
-.call img {
-  height: 100%;
-  max-height: 360px;
-  object-position: 50% 35%;
-}
 .how {
   display: grid;
-  grid-template-columns: 1.1fr 1fr;
-  gap: clamp(28px, 5vw, 80px);
+  grid-template-columns: 1fr 1fr;
+  gap: 32px clamp(28px, 5vw, 80px);
   align-items: center;
-}
-.how .duo {
-  aspect-ratio: 1.35;
-  border-radius: 28px;
-}
-.how .duo b {
-  font-size: 28px;
-  padding: 12px 22px;
-  border-radius: 30px;
 }
 .how h2 {
   font-size: clamp(26px, 2.8vw, 40px);
 }
 .how p {
-  margin: 12px 0 22px;
+  margin-top: 12px;
   font-size: 17px;
   color: var(--mute);
   max-width: 48ch;
+}
+.how h3 {
+  margin-bottom: 14px;
 }
 .how .btn {
   margin-top: 26px;
@@ -1075,21 +1064,7 @@ input[aria-invalid="true"] {
   display: grid;
   place-items: center;
   min-height: calc(100dvh - 80px);
-  position: relative;
-  overflow: clip;
   padding: 32px 20px;
-}
-.auth-pic {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: 1fr 1fr;
-  gap: 12px;
-  padding: 0 12px 12px;
-}
-.auth-pic img {
-  border-radius: 24px;
 }
 .auth-form {
   position: relative;
@@ -1926,13 +1901,6 @@ blockquote {
     grid-template-columns: 1fr;
     border-radius: 24px;
   }
-  .call img {
-    order: -1;
-    height: 210px;
-  }
-  .call > div {
-    padding: 24px 22px 26px;
-  }
   .call .btn {
     flex: 1 1 100%;
   }
@@ -1955,19 +1923,7 @@ blockquote {
   .auth {
     padding: 0;
     display: block;
-  }
-  .auth-pic {
-    position: static;
-    height: 150px;
-    grid-template-rows: 1fr;
-    padding: 0 12px;
-    gap: 8px;
-  }
-  .auth-pic img:nth-child(n + 4) {
-    display: none;
-  }
-  .auth-pic img {
-    border-radius: 18px;
+    place-items: normal;
   }
   .auth-form {
     width: auto;

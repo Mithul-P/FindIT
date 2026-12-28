@@ -240,7 +240,7 @@ lost-and-found/
 └── frontend/
     ├── Dockerfile, nginx.conf serves build + proxies /api
     ├── vite.config.js         dev proxy to :8000
-    ├── public/                example photos (see photos/CREDITS.md) and the default backdrop
+    ├── public/                site icon
     └── src/
         ├── App.jsx            routes + private/admin guards
         ├── styles/            layout.css (tokens, structure), glass.css (panes), pages.css (page details)
