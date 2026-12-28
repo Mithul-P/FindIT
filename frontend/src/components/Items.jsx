@@ -99,7 +99,7 @@ export function Row({ title, items, empty }) {
     <section>
       <div className="head">
         <h2>{title}</h2>
-        {!(edge[0] && edge[1]) && (
+        {items?.length !== 0 && !(edge[0] && edge[1]) && (
           <div className="arrows">
             <button className="icon" onClick={() => move(-1)} disabled={edge[0]} aria-label="Scroll back"><ChevronLeft className="i" /></button>
             <button className="icon" onClick={() => move(1)} disabled={edge[1]} aria-label="Scroll on"><ChevronRight className="i" /></button>
