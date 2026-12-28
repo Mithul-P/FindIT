@@ -160,7 +160,7 @@ function Chat({ id, who, title, me, msgs, onSent }) {
     <section className="chat">
       <div className="chat-top"><BackToList /><h2>{title}</h2></div>
       <div className="msgs" ref={box} role="log" aria-label="Messages" tabIndex={0}>
-        {!msgs.length && <p className="empty">{who ? `Ask ${who} something only the owner would know.` : "No messages yet."}</p>}
+        {!msgs.length && <p className="empty">{who ? `Ask ${who} something only the owner would know` : "No messages yet"}</p>}
         {msgs.map((m, i) => {
           const gap = i === 0 || toDate(m.created_at) - toDate(msgs[i - 1].created_at) > 18e5;
           return [
@@ -193,7 +193,7 @@ function Claim({ match, claims, me, mine, theirs, who, outsider, onDecide, onMak
     body = (
       <>
         <h3><Check className="i" />Claim accepted</h3>
-        <p>{outsider ? "Both posts are closed." : `Contact ${who} and meet somewhere public on campus.`}</p>
+        <p>{outsider ? "Both posts are closed" : `Contact ${who} and meet somewhere public on campus`}</p>
         {(outsider ? [match.contact?.lost_owner, match.contact?.found_owner] : [contact]).filter(Boolean).map((c) => (
           <p className="contact" key={c.email}><b>{c.name}</b>{c.phone && <a href={`tel:${c.phone}`}>{c.phone}</a>}<a href={`mailto:${c.email}`}>{c.email}</a></p>
         ))}
@@ -208,7 +208,7 @@ function Claim({ match, claims, me, mine, theirs, who, outsider, onDecide, onMak
         <Proof claim={now} />
         {mineToDecide
           ? <><p>Does that fit the item? Accepting shares contact details with both people.</p><div className="row"><button className="btn small" onClick={() => onDecide(now, "accepted")}>Accept</button><button className="btn small ghost" onClick={() => onDecide(now, "rejected")}>Reject</button></div></>
-          : <p>Your phone and email stay hidden until {who} accepts.</p>}
+          : <p>Your phone and email stay hidden until {who} accepts</p>}
       </>
     );
   } else if (outsider) body = <><h3>{now ? "Claim rejected" : "No claim yet"}</h3>{now && <Proof claim={now} />}</>;
@@ -255,7 +255,7 @@ function MakeClaim({ lost, who, serial, onMake }) {
   return (
     <>
       <h3>{lost ? "Is this yours?" : `Is this ${who}’s?`}</h3>
-      <p>{lost ? `Tell ${who} something the post doesn’t show.` : "Confirm it with a detail only the owner would know."}</p>
+      <p>{lost ? `Tell ${who} something the post doesn’t show` : "Confirm it with a detail only the owner would know"}</p>
       <form onSubmit={submit} noValidate>
         <Field id="proof" area rows={2} label="Your proof" placeholder="What’s inside, a hidden mark" maxLength={4000} value={proof} error={err} onChange={(e) => { setProof(e.target.value); setErr(""); }} />
         {serial && <Field id="serial" label="Serial number (optional)" help={`Checked against ${who}’s private record`} maxLength={120} autoComplete="off" value={number} onChange={(e) => setNumber(e.target.value)} />}

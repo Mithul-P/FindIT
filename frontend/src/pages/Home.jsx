@@ -33,7 +33,7 @@ export default function Home() {
     <>
       <Row title="Just found" items={found} empty="Nothing found yet. Be the first to post something you picked up." />
       {between}
-      <Row title="Still missing" items={lost} empty="Nobody is missing anything right now." />
+      <Row title="Still missing" items={lost} empty="Nobody is missing anything right now" />
     </>
   ));
 
@@ -41,8 +41,10 @@ export default function Home() {
   return (
     <>
       {!user && <div className="hello"><h1 tabIndex={-1}>Lost it on campus? Someone may have found it</h1></div>}
-      <FindBar value={filters} onChange={setFilters} onSubmit={() => nav(browse({ ...filters, q: filters.q.trim() }))} />
-      <CategoryBar value="" onPick={(category) => nav(browse({ category }))} />
+      <div className="search">
+        <FindBar value={filters} onChange={setFilters} onSubmit={() => nav(browse({ ...filters, q: filters.q.trim() }))} />
+        <CategoryBar value="" onPick={(category) => nav(browse({ category }))} />
+      </div>
       <div className="page">
         {user ? <><Jobs />{rows(<Invite />)}<YourPosts /></> : rows(<How />)}
       </div>
@@ -54,16 +56,16 @@ export default function Home() {
 function Jobs() {
   const { jobs, loading, error, refresh } = useInbox();
   if (error) return <section><Problem text={error} onRetry={refresh} /></section>;
-  if (loading) return <section aria-busy="true"><h1 tabIndex={-1}>Checking your matches</h1><p className="calm">This takes a moment.</p></section>;
-  if (!jobs.length) return <section><h1 tabIndex={-1}>You’re up to date</h1><p className="calm">New matches, messages and claims show up here first.</p></section>;
+  if (loading) return <section aria-busy="true"><h1 tabIndex={-1}>Checking your matches</h1><p className="calm">This takes a moment</p></section>;
+  if (!jobs.length) return <section><h1 tabIndex={-1}>You’re up to date</h1><p className="calm">New matches, messages and claims show up here first</p></section>;
   return (
     <section>
       <h1 tabIndex={-1}>{jobs.length} {jobs.length === 1 ? "thing needs" : "things need"} you</h1>
       <div className={`jobs n${Math.min(jobs.length, 3)}`}>
-        {jobs.map((t) => (
+        {jobs.map((t, i) => (
           <Link className="job" key={t.id} to={`/matches/${t.id}`}>
             <Duo lost={t.match.lost_item} found={t.match.found_item} score={t.match.score} />
-            <h3>{t.need.title}</h3><p>{t.need.text}</p><span className="btn small">{t.need.action}</span>
+            <h3>{t.need.title}</h3><p>{t.need.text}</p><span className={`btn small${i ? " ghost" : ""}`}>{t.need.action}</span>
           </Link>
         ))}
       </div>

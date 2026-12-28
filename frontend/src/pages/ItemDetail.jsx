@@ -77,7 +77,7 @@ export default function ItemDetail() {
   const other = item.type === "lost" ? "found" : "lost";
 
   let card;
-  if (item.status === "resolved") card = <><h2>Returned to its owner</h2><p>This post is closed.</p></>;
+  if (item.status === "resolved") card = <><h2>Returned to its owner</h2><p>This post is closed</p></>;
   else if (canEdit) {
     card = (
       <>

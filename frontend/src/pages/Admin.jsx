@@ -92,7 +92,7 @@ export default function Admin() {
 }
 
 function Table({ head, empty, children }) {
-  if (!children.length) return <p className="calm">{empty}.</p>;
+  if (!children.length) return <p className="calm">{empty}</p>;
   return (
     <div className="table" tabIndex={0} role="region" aria-label="Results">
       <table><thead><tr>{head.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{children}</tbody></table>

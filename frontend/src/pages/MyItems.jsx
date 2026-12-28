@@ -14,7 +14,7 @@ export default function MyItems() {
     <div className="page">
       <div className="head"><h1 tabIndex={-1}>Your posts</h1><Link className="btn small" to="/post">Post an item</Link></div>
       {err && <Problem text={err} onRetry={load} />}
-      {items?.length === 0 && <p className="calm">You haven’t posted anything yet.</p>}
+      {items?.length === 0 && <p className="calm">You haven’t posted anything yet</p>}
       <div className="tiles">{items ? items.map((i) => <Tile key={i.id} item={i} />) : !err && <TilesLoading />}</div>
     </div>
   );
