@@ -118,7 +118,7 @@ export default function ItemDetail() {
           matches.map((m) => <MatchRow key={m.id} match={m} showLink={!!user && (user.id === item.owner.id || user.id === m.other_item?.owner?.id || user.is_admin)} />)
         )}
         <p className="text-xs text-slate-400">
-          Scores combine image / text similarity (60%) with colour, brand, date and location (40%).
+          Scores combine how alike the photos and text are with the colour, brand, date and place both posts share.
         </p>
       </aside>
     </div>

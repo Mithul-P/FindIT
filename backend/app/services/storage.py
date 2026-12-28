@@ -43,13 +43,9 @@ def photo_url(photo: models.Photo) -> str:
 
 def embed_item(item: models.Item, images: list[Image.Image] | None = None) -> None:
     """Compute and attach text (+ optional averaged image) embeddings to an item."""
-    from .embedder import item_text
-
     emb = get_embedder()
     item.embedder = emb.version
-    item.text_embedding = emb.embed_text(
-        item_text(item.title, item.category, item.description, item.colour, item.brand, item.marks)
-    ).tolist()
+    item.text_embedding = emb.embed_text(emb.item_text(item)).tolist()
 
     if images is None:
         images = []

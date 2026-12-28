@@ -1,7 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "services": {
-    "backend": { "root": "backend", "framework": "fastapi", "entrypoint": "app.main:app" },
+    "backend": { "root": "backend", "framework": "fastapi", "entrypoint": "app.main:app",
+      "buildCommand": "python download_model.py" },
     "frontend": {
       "root": "frontend", "framework": "vite",
       "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
