@@ -33,7 +33,7 @@ export default function Browse() {
 
   const set = (patch, replace = false) => {
     clearTimeout(typing.current);
-    const next = { ...at, page: "", ...patch };
+    const next = { ...at, q: bar.q.trim(), page: "", ...patch }; // bar.q: text typed but not searched yet
     setParams(Object.entries(next).filter(([, v]) => v), { replace });
   };
   const edit = (next) => {
@@ -50,8 +50,10 @@ export default function Browse() {
   const kind = at.status === "resolved" ? "returned" : at.status === "all" ? "" : "open";
   return (
     <>
-      <FindBar value={bar} onChange={edit} onSubmit={() => { set({ ...bar, q: bar.q.trim() }, true); document.activeElement.blur(); }} />
-      <CategoryBar key={at.category} value={at.category} onPick={(category) => set({ category })} />
+      <div className="search">
+        <FindBar value={bar} onChange={edit} onSubmit={() => { set({ ...bar, q: bar.q.trim() }, true); document.activeElement.blur(); }} />
+        <CategoryBar key={at.category} value={at.category} onPick={(category) => set({ category })} />
+      </div>
       <div className="page">
         <div className="head">
           <h1 tabIndex={-1} role="status">
@@ -92,10 +94,10 @@ function useGlide(box, data) {
     const places = new Map();
     now.forEach((el, id) => places.set(id, { x: el.offsetLeft, y: el.offsetTop }));
     if (was.current && !still()) {
-      const how = { duration: 300, easing: "cubic-bezier(.23,1,.32,1)" };
+      const how = { duration: 300, easing: "cubic-bezier(.22,1,.36,1)" };
       now.forEach((el, id) => {
         const a = was.current.get(id), b = places.get(id);
-        if (!a) el.animate([{ opacity: 0, transform: "scale(.96)" }, { opacity: 1, transform: "none" }], how);
+        if (!a) el.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], how);
         else if (a.x !== b.x || a.y !== b.y) el.animate([{ transform: `translate(${a.x - b.x}px,${a.y - b.y}px)` }, { transform: "none" }], how);
       });
     }

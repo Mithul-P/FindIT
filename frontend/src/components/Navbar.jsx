@@ -44,7 +44,7 @@ export default function Navbar() {
         </nav>
       )}
       <button className="mini" onClick={backToSearch} tabIndex={-1} aria-hidden="true">
-        <b>Search campus</b><span>Anywhere</span><span>Any time</span><i><Search className="i" /></i>
+        <Search className="i" /><b>Search</b><span>Anywhere, any time</span>
       </button>
       <div className="nav-end">
         {user ? (
