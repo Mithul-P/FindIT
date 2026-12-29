@@ -21,8 +21,13 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from .database import Base
 
 CATEGORIES = [
-    "electronics", "wallet", "keys", "bag", "documents", "pet",
-    "clothing", "jewellery", "books", "sports", "other",
+    "id_card", "phone", "laptop", "electronics", "calculator", "bag", "wallet", "keys", "books",
+    "stationery", "documents", "bottle", "accessories", "clothing", "other",
+]
+# Kinds people mix up. A phone filed under "electronics" is still compared with one under "phone".
+RELATED_CATEGORIES = [
+    {"phone", "laptop", "electronics"}, {"electronics", "calculator", "stationery"}, {"electronics", "accessories"},
+    {"id_card", "documents", "wallet"}, {"books", "stationery", "documents"}, {"accessories", "clothing"},
 ]
 ITEM_TYPES = ("lost", "found")
 ITEM_STATUSES = ("open", "resolved", "removed")

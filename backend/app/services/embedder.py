@@ -263,7 +263,7 @@ def item_text(title: str, category: str, description: str | None, brand: str | N
     left out: they make unrelated items look alike ("black umbrella", "black
     backpack"), and details_score compares them anyway.
     """
-    s = " ".join(filter(None, ("a photo of a", brand, title))) + f", {category}."
+    s = " ".join(filter(None, ("a photo of a", brand, title))) + f", {category.replace('_', ' ')}."
     if description:
         s += " " + description.strip()
     if marks:

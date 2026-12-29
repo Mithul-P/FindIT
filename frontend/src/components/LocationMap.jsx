@@ -10,8 +10,8 @@ import shadow from "leaflet/dist/images/marker-shadow.png";
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({ iconRetinaUrl: marker2x, iconUrl: marker, shadowUrl: shadow });
 
-// Default map centre. Change DEFAULT_CENTER to your campus / city.
-export const DEFAULT_CENTER = [12.9716, 79.9412];
+// Rajalakshmi Engineering College, Thandalam
+export const DEFAULT_CENTER = [13.0083, 80.0033];
 
 function ClickToPin({ onPick }) {
   useMapEvents({
@@ -37,7 +37,7 @@ function Recenter({ pos }) {
 export default function LocationMap({ pos, onPick, height = 260 }) {
   return (
     <div className="map" style={{ height }}>
-      <MapContainer center={pos || DEFAULT_CENTER} zoom={pos ? 16 : 14} style={{ height: "100%", width: "100%" }} scrollWheelZoom={!!onPick}>
+      <MapContainer center={pos || DEFAULT_CENTER} zoom={16} style={{ height: "100%", width: "100%" }} scrollWheelZoom={!!onPick}>
         <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
         {pos && <Marker position={pos} />}
         {onPick && <ClickToPin onPick={onPick} />}

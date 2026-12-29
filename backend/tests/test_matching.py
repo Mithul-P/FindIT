@@ -46,6 +46,14 @@ def test_colour_is_read_from_title_when_field_is_blank(db, post):
     assert s["breakdown"]["details"]["colour"] == 0
 
 
+def test_related_categories_are_compared(db, post):
+    lost = post("lost", "Samsung Galaxy", "phone")
+    post("found", "Samsung Galaxy", "electronics")
+    post("found", "Samsung Galaxy", "books")
+    [m] = run_matching(db, lost)
+    assert m.found_item.category == "electronics"
+
+
 def test_own_posts_never_match(db, post):
     lost = post("lost", "Red mug", owner=1)
     post("found", "Red mug", owner=1)

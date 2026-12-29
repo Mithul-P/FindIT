@@ -26,7 +26,7 @@
   padding: 8px 8px 16px;
   border-radius: 16px;
   background: var(--pane);
-  box-shadow: var(--line);
+  box-shadow: var(--line), var(--float);
   transition: background-color 150ms var(--ease);
 }
 .job .duo {
@@ -77,7 +77,7 @@
   padding: 32px;
   border-radius: 20px;
   background: var(--pane);
-  box-shadow: var(--line);
+  box-shadow: var(--line), var(--float);
 }
 .call {
   grid-template-columns: minmax(0, 1fr) auto;
@@ -170,7 +170,7 @@
   padding: 24px;
   border-radius: 16px;
   background: var(--pane);
-  box-shadow: var(--line);
+  box-shadow: var(--line), var(--float);
 }
 .item-text h2 {
   font-size: 18px;
@@ -215,7 +215,7 @@
 .card {
   grid-area: 1/2/3;
   position: sticky;
-  top: 88px;
+  top: 80px;
   align-self: start;
   display: grid;
   gap: 12px;
@@ -288,11 +288,11 @@
   padding: 24px;
   border-radius: 20px;
   background: var(--pane);
-  box-shadow: var(--line);
+  box-shadow: var(--line), var(--float);
 }
 .poster aside {
   position: sticky;
-  top: 88px;
+  top: 80px;
   align-self: start;
   padding: 12px 12px 20px;
 }
@@ -502,7 +502,7 @@ legend {
   grid-template-columns: 312px minmax(0, 1fr) 352px;
   gap: 12px;
   max-width: 1440px;
-  height: calc(100dvh - 108px);
+  height: calc(100dvh - 104px);
   min-height: 560px;
   margin: auto;
   padding: 0 var(--gut);
@@ -512,7 +512,7 @@ legend {
 .t-side {
   border-radius: 20px;
   background: var(--pane);
-  box-shadow: var(--line);
+  box-shadow: var(--line), var(--float);
 }
 .t-list {
   padding: 20px 12px;
@@ -789,7 +789,7 @@ blockquote,
   padding: 32px;
   border-radius: 20px;
   background: var(--pane);
-  box-shadow: var(--line);
+  box-shadow: var(--line), var(--float);
 }
 .sub {
   margin-top: 8px;
@@ -874,7 +874,7 @@ blockquote,
   padding: 16px 20px;
   border-radius: 16px;
   background: var(--pane);
-  box-shadow: var(--line);
+  box-shadow: var(--line), var(--float);
 }
 .stats dt {
   font-size: 14px;
@@ -891,7 +891,7 @@ blockquote,
   overflow-x: auto;
   border-radius: 16px;
   background: var(--pane);
-  box-shadow: var(--line);
+  box-shadow: var(--line), var(--float);
 }
 table {
   width: 100%;
@@ -976,6 +976,8 @@ td.long {
     grid-auto-columns: min(84%, 344px);
     gap: 12px;
     overflow-x: auto;
+    padding-bottom: 32px;
+    margin-bottom: -32px;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
     margin-inline: calc(var(--gut) * -1);
@@ -988,7 +990,8 @@ td.long {
   .jobs.n1 {
     display: block;
     margin-inline: 0;
-    padding-inline: 0;
+    margin-bottom: 0;
+    padding: 0;
   }
   .jobs.n1 .job {
     display: flex;

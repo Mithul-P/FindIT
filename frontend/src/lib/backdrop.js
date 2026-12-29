@@ -41,8 +41,8 @@ export async function photoBackdrop(url, dark) {
   for (let i = 0; i < px.length; i += 4) {
     const grey = px[i] * 0.299 + px[i + 1] * 0.587 + px[i + 2] * 0.114;
     for (let c = 0; c < 3; c++) {
-      const v = Math.min(255, Math.max(0, grey + (px[i + c] - grey) * 0.8));
-      data.data[i + c] = dark ? [17, 20, 23][c] * 0.7 + v * 0.16 : 178 + v * 0.27;
+      const v = Math.min(255, Math.max(0, grey + (px[i + c] - grey) * 1.75));
+      data.data[i + c] = dark ? (12 + v * 0.22) * 0.62 + [18, 30, 48][c] * 0.38 : 150 + v * 0.41;
     }
     data.data[i + 3] = 255;
   }

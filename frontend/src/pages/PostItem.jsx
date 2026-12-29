@@ -12,6 +12,7 @@ import LocationMap from "../components/LocationMap";
 import { Problem } from "../components/Items";
 
 const MAX_PHOTOS = 3;
+const PRIVATE = ["id_card", "documents"]; // kinds that show someone's details
 const OPTIONAL = ["colour", "brand", "marks", "serial_number", "location_text", "campus_location", "event_date"];
 const blank = (sp) => ({
   type: sp.get("type") === "found" ? "found" : "lost", category: CATEGORIES[sp.get("category")] ? sp.get("category") : "",
@@ -41,6 +42,7 @@ export default function PostItem() {
     api.item(id).then((it) => {
       const f = blank(sp);
       Object.keys(f).forEach((k) => { f[k] = it[k] ?? (k === "lat" || k === "lng" ? null : ""); });
+      if (!CATEGORIES[f.category]) f.category = "other"; // posted under a kind that was since removed
       setForm(f);
       setPhotos(it.photos.map((p) => ({ id: p.id, url: photoSrc(p.url) })));
       setPinned(it.lat != null);
@@ -113,7 +115,7 @@ export default function PostItem() {
           </div>
         )}
 
-        <Field label="What is it?" placeholder="Black Wildcraft backpack" maxLength={160} {...bind("title")} />
+        <Field label="What is it?" placeholder="Casio scientific calculator" maxLength={160} {...bind("title")} />
         <fieldset aria-describedby="category-help">
           <legend>Category</legend>
           <div className="chips">
@@ -121,7 +123,8 @@ export default function PostItem() {
               <label key={k}><input type="radio" name="category" value={k} checked={form.category === k} onChange={() => set({ category: k })} /><span><Icon className="i" />{name}</span></label>
             ))}
           </div>
-          <p className="help err" id="category-help">{errors.category}</p>
+          <p className={`help${errors.category ? " err" : ""}`} id="category-help">{errors.category || (PRIVATE.includes(form.category)
+            && "Everyone can see your photos, so cover names and numbers. Put the number under More details, where it stays hidden.")}</p>
         </fieldset>
         <div className="two-up">
           <Field label="Colour" list="colours" maxLength={60} {...bind("colour")} />
@@ -137,7 +140,7 @@ export default function PostItem() {
           <Field area rows={3} label="Description" placeholder="Size, material, condition, what was with it" maxLength={4000} {...bind("description")} />
           <Field label="Exact spot" placeholder="2nd floor, near the window seats" maxLength={255} {...bind("location_text")} />
           <Field label="Marks people can see" placeholder="Stickers, scratches, keychains" maxLength={2000} {...bind("marks")} />
-          <Field label="Serial or ID number" maxLength={120} autoComplete="off" placeholder={id ? "Leave blank to keep the current one" : ""}
+          <Field label={form.category === "id_card" ? "Roll or register number" : "Serial or ID number"} maxLength={120} autoComplete="off" placeholder={id ? "Leave blank to keep the current one" : ""}
             help={<><LockKeyhole className="i" />Never shown. Only used to check a claim.</>} {...bind("serial_number")} />
           <label className="check"><input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} />Pin it on a map</label>
           {pinned && (

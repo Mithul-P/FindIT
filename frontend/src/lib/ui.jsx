@@ -46,7 +46,7 @@ export function useBackdrop(url) {
 }
 
 export function useTitle(title) {
-  useEffect(() => { document.title = title ? `${title} | FindIt` : "FindIt, campus lost and found"; }, [title]);
+  useEffect(() => { document.title = title ? `${title} | FindIt` : "FindIt, lost and found at Rajalakshmi Engineering College"; }, [title]);
 }
 
 function Sky({ photo }) {
