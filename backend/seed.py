@@ -1,5 +1,5 @@
 """
-Seed the database with demo users and ~10 lost/found items (with real
+Seed the database with demo users and 13 lost/found items (with real
 photos), then run the matcher so the site has matches the moment you open it.
 
     python seed.py            # adds demo data (skips if already seeded)
@@ -29,45 +29,47 @@ PHOTOS = Path(__file__).resolve().parent / "demo_photos"  # real photos, see CRE
 DEMO = [
     ("lost", "Red backpack", "bag", "red", "Herschel",
      "Red rucksack with a front zip pocket. My notebooks are inside.", "Enamel pins on the front pocket", None, 6,
-     "Central Library", "Near the reading hall, 2nd floor", 12.9716, 79.9412, "red-backpack-lost"),
+     "Library", "Near the reading hall, 2nd floor", 13.0083, 80.0033, "red-backpack-lost"),
     ("found", "Red rucksack", "bag", "red", None,
      "Found a red bag under the trees behind the library.", "A few badges on the pocket", None, 5,
-     "Central Library", "Garden behind the reading hall", 12.9718, 79.9410, "red-backpack-found"),
+     "Library", "Garden behind the reading hall", 13.0085, 80.0031, "red-backpack-found"),
 
-    ("lost", "Kids' backpack with a dog face", "bag", "grey", "Skip Hop",
-     "Small grey school bag that looks like a puppy, with ears and a red tongue.", "Blue zip and piping", None, 3,
-     "Canteen", "Left on a table by the window", 12.9705, 79.9430, "dog-backpack-lost"),
-    ("found", "Small dog-shaped bag", "bag", "grey", None,
-     "Child's backpack with a dog face, hanging on the fence.", "Blue trim", None, 2,
-     "Canteen", "Fence outside the canteen", 12.9706, 79.9429, "dog-backpack-found"),
-
-    ("lost", "Pink tinted sunglasses", "other", "pink", None,
+    ("lost", "Pink tinted sunglasses", "accessories", "pink", None,
      "Large cat-eye sunglasses with thin gold metal frames.", "Pink gradient lenses", None, 4,
-     "Lecture Hall 2", "Under the seat, row 3", None, None, "sunglasses-lost"),
-    ("found", "Sunglasses", "other", "pink", None,
+     "C Block", "Under the seat, row 3", None, None, "sunglasses-lost"),
+    ("found", "Sunglasses", "accessories", "pink", None,
      "Someone left a pair of sunglasses with a thin metal frame.", "Pinkish lenses", None, 3,
-     "Lecture Hall 2", "Back row", None, None, "sunglasses-found"),
-
-    ("lost", "Grey cat, answers to Misty", "pet", "grey", None,
-     "Short-haired grey cat with yellow-green eyes. Friendly but shy.", "No collar", None, 2,
-     "Hostel Block C", "Ran out of the ground floor window", 12.9690, 79.9400, "grey-cat-lost"),
-    ("found", "Grey cat", "pet", "grey", None,
-     "A calm grey cat walked into our room. We are looking after it.", "Yellow-green eyes, no collar", None, 1,
-     "Hostel Block C", "Second floor", 12.9691, 79.9401, "grey-cat-found"),
+     "C Block", "Back row", None, None, "sunglasses-found"),
 
     ("lost", "Shiny holographic sneaker", "clothing", "multi", None,
      "Left shoe of a pair. White chunky sole with shiny blue and purple panels.", None, None, 4,
-     "Gym", "Near the changing room", None, None, "sneaker-lost"),
+     "Indoor Stadium", "Near the changing room", None, None, "sneaker-lost"),
     ("found", "White and blue trainer", "clothing", "multi", None,
      "Single shoe found on the grass. Shiny, changes colour in the light.", None, None, 3,
-     "Gym", "Lawn next to the gym", None, None, "sneaker-found"),
+     "Indoor Stadium", "Lawn next to the stadium", None, None, "sneaker-found"),
 
-    ("lost", "Yellow alarm clock", "other", "yellow", None,
-     "Round clock with two bells on top.", "Big number 3 on the dial", None, 8,
-     "Hostel Block C", "Common room", None, None, "alarm-clock-lost"),
-    ("found", "Brown teddy bear", "other", "brown", None,
-     "Soft toy found sitting on the lawn.", "Blue party hat", None, 1,
-     "Sports Ground", "Near the west stands", 12.9705, 79.9430, "teddy-bear-found"),
+    ("lost", "Casio scientific calculator", "calculator", "black", "Casio",
+     "Needed for my exams. Slide-on cover is missing.", None, "FX-20418", 3,
+     "Exam Hall", "Second row, near the door", None, None, None),
+    ("found", "Scientific calculator", "calculator", "black", "Casio",
+     "Left behind on a desk after the maths exam.", None, None, 2,
+     "Exam Hall", "Handed to the invigilator", None, None, "calculator-found"),
+
+    ("lost", "Sennheiser headphones", "electronics", "black", "Sennheiser",
+     "Wired over-ear headphones with a long cable.", "Silver ring on each side", None, 2,
+     "Computer Centre", "Desk by the printer", None, None, "headphones-lost"),
+    ("found", "USB stick", "electronics", "silver", None,
+     "Metal swivel pen drive on a small key ring.", None, None, 1,
+     "Computer Centre", "Still plugged into a PC", None, None, "usb-stick-found"),
+    ("found", "Dark leather wallet", "wallet", "brown", None,
+     "Bifold wallet. Tell me what is inside to claim it.", None, None, 1,
+     "HUT Cafe", "On a bench", 13.0072, 80.0051, "wallet-found"),
+    ("lost", "Black Sony smartwatch", "accessories", "black", "Sony",
+     "Square screen with a rubber strap.", None, None, 5,
+     "Football Ground", "Near the west stands", 13.0072, 80.0051, "smartwatch-lost"),
+    ("found", "Keys with orange beads", "keys", "orange", None,
+     "Five small keys on a ring with an orange ribbon and beads.", None, None, 1,
+     "Ladies Hostel", "Common room table", 13.0058, 80.0022, "keys-found"),
 ]
 
 
@@ -108,8 +110,8 @@ def main(reset: bool):
             )
             db.add(item)
             db.flush()
-            fname = f"seed_{item.id}.jpg"
-            db.add(models.Photo(item_id=item.id, filename=fname, data=(PHOTOS / f"{photo}.jpg").read_bytes()))
+            if photo:
+                db.add(models.Photo(item_id=item.id, filename=f"seed_{item.id}.jpg", data=(PHOTOS / f"{photo}.jpg").read_bytes()))
             db.flush()
             db.refresh(item)
             embed_item(item)

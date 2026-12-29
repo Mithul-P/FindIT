@@ -18,7 +18,7 @@ export function FindBar({ value, onChange, onSubmit }) {
   return (
     <form className="find" role="search" ref={bar} onSubmit={(e) => { e.preventDefault(); onSubmit(); }}>
       <label><b>What</b>
-        <input id="find-q" type="search" autoComplete="off" placeholder="Backpack, keys, cat" maxLength={120} value={value.q} onChange={set("q")} />
+        <input id="find-q" type="search" autoComplete="off" placeholder="ID card, calculator, keys" maxLength={120} value={value.q} onChange={set("q")} />
       </label>
       <label><b>Where</b>
         <select value={value.place} onChange={set("place")}>

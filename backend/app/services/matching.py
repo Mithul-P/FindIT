@@ -20,7 +20,8 @@ details   -> mean of up to four signals, each 0..1; missing ones are skipped
               * date     : 1 - gap_days / DATE_WINDOW_DAYS (found should not precede lost by > 2 days)
               * location : map pins -> 1 - km / DISTANCE_WINDOW_KM, else word overlap of place names
 
-Hard rules: categories must match (unless one of them is "other"), and a post is
+Hard rules: categories must match or be related (see RELATED_CATEGORIES), unless one
+of them is "other", and a post is
 never matched with another post by the same person.
 Results are stored in the `matches` table (upserted), pairs that stopped matching
 are removed, and the best new ones trigger in-app notifications for both owners.
@@ -33,7 +34,6 @@ import re
 from datetime import datetime
 
 import numpy as np
-from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from .. import config, models
@@ -175,7 +175,8 @@ def candidates_for(db: Session, item: models.Item) -> list[models.Item]:
     q = db.query(models.Item).filter(models.Item.type == other_type, models.Item.status == "open",
                                      models.Item.owner_id != item.owner_id)
     if item.category != "other":
-        q = q.filter(or_(models.Item.category == item.category, models.Item.category == "other"))
+        kinds = {item.category, "other"}.union(*(g for g in models.RELATED_CATEGORIES if item.category in g))
+        q = q.filter(models.Item.category.in_(kinds))
     return q.all()
 
 

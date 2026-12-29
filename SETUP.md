@@ -24,7 +24,7 @@ docker compose up --build
 * UI → **http://localhost:3000**
 * API → http://localhost:8000 (interactive docs at http://localhost:8000/docs)
 
-The first boot downloads the CLIP weights (~350 MB, one time, cached in a Docker volume) and seeds 12 demo items.
+The first boot downloads the CLIP weights (~350 MB, one time, cached in a Docker volume) and seeds 13 demo items.
 
 ### Option B — Without Docker
 
@@ -77,7 +77,7 @@ Change the admin credentials in `.env` (`ADMIN_EMAIL`, `ADMIN_PASSWORD`) **befor
 1. **Browse** (public) – Lost / Found tabs, filter by kind of item, status, and free-text search.
 2. **Register / login** – required to post, message, and claim. Phone number is optional and only shown after an accepted claim.
 3. **Post an item** – choose *I lost this* / *I found this*, then:
-   * Title, **kind of item** (electronics, wallet, keys, bag, documents, pet, clothing, jewellery, books, sports, other)
+   * Title, **kind of item** (ID card, phone, laptop, electronics, calculator, bag, wallet, keys, books and notes, stationery, documents, bottle, watch or specs, clothes or shoes, other)
    * Colour, brand/model, description, distinguishing marks
    * **Serial / ID number – private**, never displayed, used only to auto-verify claims
    * Date, **place on campus** (type any name; suggestions provided), free-text location detail, and an **optional map pin** (click on the map or "use my current location")
@@ -137,7 +137,7 @@ sequenceDiagram
   API->>E: embed_image(photo₁..photoₙ) → averaged
   E-->>API: text vector, image vector
   API->>DB: store item + embeddings
-  API->>DB: load open items of the opposite type, same category
+  API->>DB: load open items of the opposite type, same or related category
   loop each candidate
     API->>S: score_pair(lost, found)
     S-->>API: semantic, details, total, breakdown
@@ -191,7 +191,7 @@ score = weighted mean of semantic (0.6) and details (0.4)          (weights in .
 | Date | `1 − gap_days / 30`; a *found* date more than 2 days **before** the *lost* date → 0 |
 | Location | both pinned → `1 − km / 5` (haversine) · else word overlap of campus place / location text · nothing → skipped |
 
-**Hard filter:** categories must match (unless one is "other"), and your own posts are never matched with each other. Only open items are candidates. Pairs below `MIN_MATCH_SCORE` (0.30) are discarded; the top `TOP_K_MATCHES` (5) are saved to the `matches` table with the full breakdown so the UI can show *why* it matched. New matches above `NOTIFY_MATCH_SCORE` (0.50) notify both owners, as long as the photo/text similarity is at least `NOTIFY_MIN_SEMANTIC` (0.50). Re-running removes pairs that no longer match, unless they have a chat or claim.
+**Hard filter:** categories must match or be related, such as phone and electronics (unless one is "other"), and your own posts are never matched with each other. Only open items are candidates. Pairs below `MIN_MATCH_SCORE` (0.30) are discarded; the top `TOP_K_MATCHES` (5) are saved to the `matches` table with the full breakdown so the UI can show *why* it matched. New matches above `NOTIFY_MATCH_SCORE` (0.50) notify both owners, as long as the photo/text similarity is at least `NOTIFY_MIN_SEMANTIC` (0.50). Re-running removes pairs that no longer match, unless they have a chat or claim.
 
 Every one of those numbers is an environment variable — tune them in `.env`, then press *Re-run matching for all* in the admin dashboard.
 
@@ -217,7 +217,7 @@ lost-and-found/
 ├── backend/
 │   ├── Dockerfile
 │   ├── requirements.txt
-│   ├── seed.py                demo users + 12 items with real photos (demo_photos/), runs matcher
+│   ├── seed.py                demo users + 13 items with real photos (demo_photos/), runs matcher
 │   └── app/
 │       ├── main.py            FastAPI app, CORS, static files, startup (creates tables, admin, loads model)
 │       ├── config.py          every setting, read from env / .env
@@ -290,8 +290,8 @@ Auth header: `Authorization: Bearer <token>`
   "type": "lost", "title": "Brown leather wallet", "category": "wallet",
   "description": "Bifold with college ID inside", "colour": "brown", "brand": "Fossil",
   "marks": "Initials A.R. embossed", "serial_number": null,
-  "event_date": "2026-09-23", "campus_location": "Central Library",
-  "location_text": "2nd floor reading hall", "lat": 12.9716, "lng": 79.9412
+  "event_date": "2026-09-23", "campus_location": "Library",
+  "location_text": "2nd floor reading hall", "lat": 13.0083, "lng": 80.0033
 }
 ```
 
